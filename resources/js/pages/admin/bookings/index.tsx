@@ -54,7 +54,7 @@ type Booking = {
     dispatcher_amount: number;
     driver_amount: number;
     request_status: string;
-    dispatch_status: string;  // ✅ Added
+    dispatch_status: string;
     deal_status: string;
     payment_mode: string;
     is_auction: boolean;
@@ -90,11 +90,7 @@ type Props = {
     paymentModes: string[];
 };
 
-// Normalizes any status string coming from the database ("in_transit",
-// "IN-TRANSIT", " In Transit ") into a consistent lookup key, so DB values
-// that don't exactly match a hardcoded key (different case, underscores,
-// hyphens, extra spaces) still resolve to the right badge instead of
-// silently falling back to the same default every time.
+// ✅ Normalizes any status string
 function normalizeStatus(status?: string | null) {
     return (status ?? '')
         .toString()
@@ -104,26 +100,72 @@ function normalizeStatus(status?: string | null) {
         .replace(/\s+/g, ' ');
 }
 
-function StatusBadge({ status }: { status: string }) {
+// ✅ Function to normalize dispatch status
+function normalizeDispatchStatus(status: string): string {
+    if (!status) return 'pending';
+    const lower = status.toLowerCase();
+    
+    const mapping: Record<string, string> = {
+        'pending': 'pending',
+        'listed': 'listed',
+        'dispatched': 'dispatched',
+        'assigned': 'dispatched',
+        'in_transit': 'dispatched',
+        'in transit': 'dispatched',
+        'picked_up': 'picked_up',
+        'picked up': 'picked_up',
+        'pickedup': 'picked_up',
+        'delivered': 'delivered',
+        'completed': 'delivered',
+        'cancelled': 'cancelled',
+    };
+    
+    return mapping[lower] || lower;
+}
+
+// ✅ Function to map dispatch_status to display status (for admin panel)
+function mapDispatchToDisplayStatus(dispatchStatus: string): string {
+    if (!dispatchStatus) return 'Pending';
+    
+    const normalized = normalizeDispatchStatus(dispatchStatus);
+    
+    const mapping: Record<string, string> = {
+        'listed': 'In Progress',
+        'dispatched': 'In Progress',
+        'picked_up': 'In Progress',
+        'delivered': 'Completed',
+        'cancelled': 'Cancelled',
+        'pending': 'Pending',
+    };
+    
+    return mapping[normalized] || 'Pending';
+}
+
+// ✅ StatusBadge with display mapping
+function StatusBadge({ status, dispatchStatus }: { status: string; dispatchStatus?: string }) {
+    // If dispatchStatus is provided, use mapped display status
+    const displayStatus = dispatchStatus 
+        ? mapDispatchToDisplayStatus(dispatchStatus)
+        : status;
+
     const styles: Record<string, { bg: string; color: string; icon: any; label: string }> = {
         'pending': { bg: '#fef3c7', color: '#d97706', icon: Clock, label: 'Pending' },
         'approved': { bg: '#eff6ff', color: '#3b82f6', icon: CheckCircle, label: 'Approved' },
         'rejected': { bg: '#fee2e2', color: '#dc2626', icon: AlertCircle, label: 'Rejected' },
+        'in progress': { bg: '#dbeafe', color: '#2563eb', icon: Truck, label: 'In Progress' },
         'in transit': { bg: '#dbeafe', color: '#2563eb', icon: Truck, label: 'In Transit' },
-        'delivered': { bg: '#d1fae5', color: '#059669', icon: CheckCircle, label: 'Delivered' },
         'completed': { bg: '#d1fae5', color: '#059669', icon: CheckCircle, label: 'Completed' },
+        'delivered': { bg: '#d1fae5', color: '#059669', icon: CheckCircle, label: 'Delivered' },
         'cancelled': { bg: '#fee2e2', color: '#dc2626', icon: AlertCircle, label: 'Cancelled' },
         'canceled': { bg: '#fee2e2', color: '#dc2626', icon: AlertCircle, label: 'Cancelled' },
     };
 
-    const key = normalizeStatus(status);
-    // ✅ Unrecognized values now show the REAL status text in a neutral
-    // badge instead of being silently forced to "Pending".
+    const key = normalizeStatus(displayStatus);
     const style = styles[key] ?? {
         bg: '#f3f4f6',
         color: '#4b5563',
         icon: AlertCircle,
-        label: status && status.trim().length > 0 ? status : 'Unknown',
+        label: displayStatus && displayStatus.trim().length > 0 ? displayStatus : 'Unknown',
     };
     const Icon = style.icon;
 
@@ -142,8 +184,10 @@ function StatusBadge({ status }: { status: string }) {
 function DispatchStatusBadge({ status }: { status: string }) {
     const styles: Record<string, { bg: string; color: string; label: string }> = {
         'pending': { bg: '#fef3c7', color: '#d97706', label: 'Pending' },
-        'assigned': { bg: '#dbeafe', color: '#2563eb', label: 'Carrier Assigned' },
+        'listed': { bg: '#e0f2fe', color: '#0284c7', label: 'Listed' },
         'dispatched': { bg: '#dbeafe', color: '#2563eb', label: 'Dispatched' },
+        'assigned': { bg: '#dbeafe', color: '#2563eb', label: 'Carrier Assigned' },
+        'picked_up': { bg: '#e0f2fe', color: '#0284c7', label: 'Picked Up' },
         'picked up': { bg: '#e0f2fe', color: '#0284c7', label: 'Picked Up' },
         'in transit': { bg: '#dbeafe', color: '#2563eb', label: 'In Transit' },
         'delivered': { bg: '#d1fae5', color: '#059669', label: 'Delivered' },
@@ -154,9 +198,6 @@ function DispatchStatusBadge({ status }: { status: string }) {
     };
 
     const key = normalizeStatus(status);
-    // ✅ Same fix as StatusBadge — this was defaulting to "pending" for any
-    // value it didn't recognize (e.g. "In_Transit", "IN TRANSIT", null),
-    // which is why the column looked stuck no matter what changed in the DB.
     const style = styles[key] ?? {
         bg: '#f3f4f6',
         color: '#4b5563',
@@ -308,8 +349,8 @@ export default function AdminBookingsIndex({ bookings, filters, stats, statuses,
 
     const handleBulkDelete = () => {
         if (selectedBookings.length === 0) {
-return;
-}
+            return;
+        }
 
         if (confirm(`Delete ${selectedBookings.length} selected bookings?`)) {
             router.post('/admin/bookings/bulk-delete', { ids: selectedBookings });
@@ -407,24 +448,27 @@ return;
                         options={statuses}
                         value={statusFilter}
                         onChange={(v) => {
- setStatusFilter(v); applyFilter({ status: v, page: 1 }); 
-}}
+                            setStatusFilter(v); 
+                            applyFilter({ status: v, page: 1 }); 
+                        }}
                     />
                     <FilterSelect
                         label="Deal Status"
                         options={dealStatuses}
                         value={dealStatusFilter}
                         onChange={(v) => {
- setDealStatusFilter(v); applyFilter({ deal_status: v, page: 1 }); 
-}}
+                            setDealStatusFilter(v); 
+                            applyFilter({ deal_status: v, page: 1 }); 
+                        }}
                     />
                     <FilterSelect
                         label="Payment Mode"
                         options={paymentModes}
                         value={paymentModeFilter}
                         onChange={(v) => {
- setPaymentModeFilter(v); applyFilter({ payment_mode: v, page: 1 }); 
-}}
+                            setPaymentModeFilter(v); 
+                            applyFilter({ payment_mode: v, page: 1 }); 
+                        }}
                     />
                     <button
                         onClick={clearFilters}
@@ -505,87 +549,96 @@ return;
                                         </td>
                                     </tr>
                                 ) : (
-                                    bookings.data.map((booking) => (
-                                        <tr key={booking.id} className="border-b border-border hover:bg-muted/20 transition-colors">
-                                            <td className="px-4 py-3.5">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedBookings.includes(booking.id)}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            setSelectedBookings([...selectedBookings, booking.id]);
-                                                        } else {
-                                                            setSelectedBookings(selectedBookings.filter((id) => id !== booking.id));
-                                                        }
-                                                    }}
-                                                    className="rounded border-border text-[#00AEEF] focus:ring-[#00AEEF]"
-                                                />
-                                            </td>
-                                            <td className="px-4 py-3.5 text-sm font-semibold text-[#00AEEF]">
-                                                {booking.reference}
-                                            </td>
-                                            <td className="px-4 py-3.5">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-purple-100 text-purple-600 text-xs font-semibold">
-                                                        {booking.booked_by?.name?.charAt(0) || '?'}
+                                    bookings.data.map((booking) => {
+                                        // ✅ Calculate display status based on dispatch_status
+                                        const displayStatus = mapDispatchToDisplayStatus(booking.dispatch_status);
+                                        
+                                        return (
+                                            <tr key={booking.id} className="border-b border-border hover:bg-muted/20 transition-colors">
+                                                <td className="px-4 py-3.5">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedBookings.includes(booking.id)}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) {
+                                                                setSelectedBookings([...selectedBookings, booking.id]);
+                                                            } else {
+                                                                setSelectedBookings(selectedBookings.filter((id) => id !== booking.id));
+                                                            }
+                                                        }}
+                                                        className="rounded border-border text-[#00AEEF] focus:ring-[#00AEEF]"
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3.5 text-sm font-semibold text-[#00AEEF]">
+                                                    {booking.reference}
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-purple-100 text-purple-600 text-xs font-semibold">
+                                                            {booking.booked_by?.name?.charAt(0) || '?'}
+                                                        </div>
+                                                        <span className="text-sm text-foreground">
+                                                            {booking.booked_by?.name || 'N/A'}
+                                                        </span>
                                                     </div>
-                                                    <span className="text-sm text-foreground">
-                                                        {booking.booked_by?.name || 'N/A'}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3.5">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#00AEEF]/10 text-[#00AEEF] text-xs font-semibold">
-                                                        {booking.customer?.name?.charAt(0) || '?'}
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#00AEEF]/10 text-[#00AEEF] text-xs font-semibold">
+                                                            {booking.customer?.name?.charAt(0) || '?'}
+                                                        </div>
+                                                        <span className="text-sm font-medium text-foreground">
+                                                            {booking.customer?.name || 'N/A'}
+                                                        </span>
                                                     </div>
-                                                    <span className="text-sm font-medium text-foreground">
-                                                        {booking.customer?.name || 'N/A'}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3.5 text-sm text-muted-foreground">
-                                                {booking.pickup_address ? (
-                                                    <div className="flex items-center gap-1">
-                                                        <MapPin className="h-3 w-3 text-green-500" />
-                                                        {booking.pickup_address.city}, {booking.pickup_address.state}
-                                                    </div>
-                                                ) : 'N/A'}
-                                            </td>
-                                            <td className="px-4 py-3.5 text-sm text-muted-foreground">
-                                                {booking.delivery_address ? (
-                                                    <div className="flex items-center gap-1">
-                                                        <MapPin className="h-3 w-3 text-blue-500" />
-                                                        {booking.delivery_address.city}, {booking.delivery_address.state}
-                                                    </div>
-                                                ) : 'N/A'}
-                                            </td>
-                                            <td className="px-4 py-3.5">
-                                                <VehicleDisplay vehicles={booking.vehicles} />
-                                            </td>
-                                            <td className="px-4 py-3.5 text-sm text-foreground">
-                                                {booking.carrier?.company_name || booking.carrier_name || 'Unassigned'}
-                                            </td>
-                                            <td className="px-4 py-3.5 text-sm font-semibold text-foreground whitespace-nowrap">
-                                                {formatCurrency(booking.sales_amount)}
-                                            </td>
-                                            <td className="px-4 py-3.5">
-                                                <StatusBadge status={booking.request_status} />
-                                            </td>
-                                            <td className="px-4 py-3.5">
-                                                <DispatchStatusBadge status={booking.dispatch_status} />
-                                            </td>
-                                            <td className="px-4 py-3.5">
-                                                <Link
-                                                    href={`/admin/bookings/${booking.id}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-[#00AEEF] transition-colors"
-                                                    title="View Booking"
-                                                >
-                                                    <Eye className="h-3.5 w-3.5" />
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    ))
+                                                </td>
+                                                <td className="px-4 py-3.5 text-sm text-muted-foreground">
+                                                    {booking.pickup_address ? (
+                                                        <div className="flex items-center gap-1">
+                                                            <MapPin className="h-3 w-3 text-green-500" />
+                                                            {booking.pickup_address.city}, {booking.pickup_address.state}
+                                                        </div>
+                                                    ) : 'N/A'}
+                                                </td>
+                                                <td className="px-4 py-3.5 text-sm text-muted-foreground">
+                                                    {booking.delivery_address ? (
+                                                        <div className="flex items-center gap-1">
+                                                            <MapPin className="h-3 w-3 text-blue-500" />
+                                                            {booking.delivery_address.city}, {booking.delivery_address.state}
+                                                        </div>
+                                                    ) : 'N/A'}
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <VehicleDisplay vehicles={booking.vehicles} />
+                                                </td>
+                                                <td className="px-4 py-3.5 text-sm text-foreground">
+                                                    {booking.carrier?.company_name || booking.carrier_name || 'Unassigned'}
+                                                </td>
+                                                <td className="px-4 py-3.5 text-sm font-semibold text-foreground whitespace-nowrap">
+                                                    {formatCurrency(booking.sales_amount)}
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    {/* ✅ Pass both status and dispatchStatus for mapping */}
+                                                    <StatusBadge 
+                                                        status={booking.request_status} 
+                                                        dispatchStatus={booking.dispatch_status}
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <DispatchStatusBadge status={booking.dispatch_status} />
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <Link
+                                                        href={`/admin/bookings/${booking.id}`}
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-[#00AEEF] transition-colors"
+                                                        title="View Booking"
+                                                    >
+                                                        <Eye className="h-3.5 w-3.5" />
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>

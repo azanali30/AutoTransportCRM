@@ -190,7 +190,8 @@ function AddCarrierModal({ isOpen, onClose, onSuccess, states, trailerTypes }: {
 }) {
     const availableStates = states && states.length > 0 ? states : US_STATES;
     
-    // ✅ Initialize all fields with empty strings
+    const [operatingStateSearch, setOperatingStateSearch] = useState('');
+    
     const [form, setForm] = useState({
         company_name: '',
         mc_number: '',
@@ -200,7 +201,7 @@ function AddCarrierModal({ isOpen, onClose, onSuccess, states, trailerTypes }: {
         email: '',
         address: '',
         city: '',
-        state: '',  // ✅ Empty string, not undefined
+        state: '',
         zip: '',
         country: 'USA',
         trailer_types: [] as string[],
@@ -219,7 +220,6 @@ function AddCarrierModal({ isOpen, onClose, onSuccess, states, trailerTypes }: {
 
     useEffect(() => {
         if (!isOpen) {
-            // ✅ Reset form with all fields
             setForm({
                 company_name: '',
                 mc_number: '',
@@ -229,7 +229,7 @@ function AddCarrierModal({ isOpen, onClose, onSuccess, states, trailerTypes }: {
                 email: '',
                 address: '',
                 city: '',
-                state: '',  // ✅ Reset to empty string
+                state: '',
                 zip: '',
                 country: 'USA',
                 trailer_types: [],
@@ -242,6 +242,7 @@ function AddCarrierModal({ isOpen, onClose, onSuccess, states, trailerTypes }: {
                 status: 'active',
                 internal_notes: '',
             });
+            setOperatingStateSearch('');
             setErrors({});
         }
     }, [isOpen]);
@@ -277,33 +278,61 @@ function AddCarrierModal({ isOpen, onClose, onSuccess, states, trailerTypes }: {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        
+        console.log('📤 Form Data:', form);
+        
+        const submitData = {
+            company_name: form.company_name,
+            mc_number: form.mc_number,
+            dot_number: form.dot_number || null,
+            contact_person: form.contact_person,
+            phone: form.phone,
+            email: form.email,
+            address: form.address || null,
+            city: form.city,
+            state: form.state,
+            zip: form.zip || null,
+            country: form.country || 'USA',
+            trailer_types: form.trailer_types,
+            insurance_expiry: form.insurance_expiry || null,
+            operating_states: form.operating_states || [],
+            current_location: form.current_location || null,
+            current_route: form.current_route || null,
+            available_capacity: parseInt(form.available_capacity) || 0,
+            rating: parseFloat(form.rating) || 0,
+            status: form.status || 'active',
+            internal_notes: form.internal_notes || null,
+        };
+        
+        console.log('📤 Submit Data:', submitData);
+        
         setSubmitting(true);
         setErrors({});
 
-        const submitData = {
-            ...form,
-            available_capacity: parseInt(form.available_capacity) || 0,
-            rating: parseFloat(form.rating) || 0,
-            trailer_types: form.trailer_types,
-            operating_states: form.operating_states,
-        };
-
         router.post('/dispatch/carriers', submitData, {
             onSuccess: () => {
+                console.log('✅ Carrier created successfully!');
                 setSubmitting(false);
                 onSuccess();
                 onClose();
             },
             onError: (errors) => {
+                console.log('❌ Validation Errors:', errors);
                 setSubmitting(false);
                 setErrors(errors);
+                
+                // ✅ Show error in alert for debugging
+                if (typeof errors === 'object') {
+                    const errorMessages = Object.values(errors).flat().join('\n');
+                    alert('Errors:\n' + errorMessages);
+                }
             },
         });
     };
 
     if (!isOpen) {
-return null;
-}
+        return null;
+    }
 
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto">
@@ -326,6 +355,18 @@ return null;
                             <X className="h-5 w-5 text-muted-foreground" />
                         </button>
                     </div>
+
+                    {/* ✅ Display Errors */}
+                    {Object.keys(errors).length > 0 && (
+                        <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                            <p className="text-sm font-medium text-red-700">Please fix the following errors:</p>
+                            <ul className="mt-1 text-xs text-red-600 list-disc list-inside">
+                                {Object.entries(errors).map(([key, value]) => (
+                                    <li key={key}>{key}: {value}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     {/* Form */}
                     <form onSubmit={handleSubmit} className="p-6 max-h-[calc(100vh-200px)] overflow-y-auto">
@@ -486,7 +527,7 @@ return null;
                                 {errors.city && <p className="mt-1 text-xs text-red-500">{errors.city}</p>}
                             </div>
 
-                            {/* State - ✅ Fixed: State select with proper value */}
+                            {/* State */}
                             <div>
                                 <label className="block text-xs font-medium text-muted-foreground mb-1">
                                     State <span className="text-red-500">*</span>
@@ -495,7 +536,7 @@ return null;
                                     <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <select
                                         name="state"
-                                        value={form.state || ''}  // ✅ Always a string
+                                        value={form.state || ''}
                                         onChange={handleChange}
                                         className={`w-full rounded-lg border ${errors.state ? 'border-red-500' : 'border-border'} bg-background pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#00AEEF]/40 appearance-none`}
                                         required
@@ -579,23 +620,55 @@ return null;
                             <div className="md:col-span-2">
                                 <label className="block text-xs font-medium text-muted-foreground mb-2">
                                     Operating States
+                                    <span className="text-xs text-muted-foreground ml-2">
+                                        ({availableStates.length} states available)
+                                    </span>
                                 </label>
-                                <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-border rounded-lg">
-                                    {availableStates.slice(0, 20).map(state => (
-                                        <label key={state} className="flex items-center gap-1 text-xs cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                name="operating_states"
-                                                value={state}
-                                                checked={form.operating_states.includes(state)}
-                                                onChange={handleChange}
-                                                className="rounded border-border text-[#00AEEF] focus:ring-[#00AEEF]"
-                                            />
-                                            <span>{state}</span>
-                                        </label>
-                                    ))}
+                                
+                                {/* Search input for states */}
+                                <div className="relative mb-2">
+                                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                                    <input
+                                        type="text"
+                                        placeholder="Search states..."
+                                        value={operatingStateSearch}
+                                        onChange={(e) => setOperatingStateSearch(e.target.value)}
+                                        className="w-full rounded-lg border border-border bg-background pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00AEEF]/40"
+                                    />
                                 </div>
-                                <p className="text-xs text-muted-foreground mt-1">Select states where carrier operates</p>
+                                
+                                <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 border border-border rounded-lg bg-background">
+                                    {availableStates
+                                        .filter(state => state.toLowerCase().includes(operatingStateSearch.toLowerCase()))
+                                        .map(state => (
+                                            <label 
+                                                key={state} 
+                                                className="flex items-center gap-1 text-xs cursor-pointer hover:bg-muted/50 px-1.5 py-0.5 rounded transition-colors"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    name="operating_states"
+                                                    value={state}
+                                                    checked={form.operating_states.includes(state)}
+                                                    onChange={handleChange}
+                                                    className="rounded border-border text-[#00AEEF] focus:ring-[#00AEEF] h-3.5 w-3.5"
+                                                />
+                                                <span>
+                                                    {state} - {US_STATES_FULL[state] || state}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    {availableStates.filter(state => state.toLowerCase().includes(operatingStateSearch.toLowerCase())).length === 0 && (
+                                        <p className="text-xs text-muted-foreground w-full text-center py-2">No states found</p>
+                                    )}
+                                </div>
+                                
+                                <div className="flex justify-between mt-1">
+                                    <p className="text-xs text-muted-foreground">Select states where carrier operates</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Selected: <span className="font-medium text-[#00AEEF]">{form.operating_states.length}</span>
+                                    </p>
+                                </div>
                             </div>
 
                             {/* Insurance Expiry */}
@@ -766,7 +839,6 @@ export default function CarrierManagement({ carriers, filters, totalCount, state
     const [trailerFilter, setTrailerFilter] = useState(filters.trailer_type ?? '');
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    // ✅ Use provided states or fallback
     const availableStates = states && states.length > 0 ? states : US_STATES;
 
     const applyFilter = (params: object) => {
@@ -824,24 +896,27 @@ export default function CarrierManagement({ carriers, filters, totalCount, state
                         options={statuses} 
                         value={statusFilter} 
                         onChange={(v) => {
- setStatusFilter(v); applyFilter({ status: v, page: 1 }); 
-}}
+                            setStatusFilter(v); 
+                            applyFilter({ status: v, page: 1 }); 
+                        }}
                     />
                     <FilterSelect 
                         label="State" 
                         options={availableStates} 
                         value={stateFilter} 
                         onChange={(v) => {
- setStateFilter(v); applyFilter({ state: v, page: 1 }); 
-}}
+                            setStateFilter(v); 
+                            applyFilter({ state: v, page: 1 }); 
+                        }}
                     />
                     <FilterSelect 
                         label="Trailer Type" 
                         options={trailerTypes.map(t => t.replace('_', ' ').toUpperCase())} 
                         value={trailerFilter} 
                         onChange={(v) => {
- setTrailerFilter(v); applyFilter({ trailer_type: v, page: 1 }); 
-}}
+                            setTrailerFilter(v); 
+                            applyFilter({ trailer_type: v, page: 1 }); 
+                        }}
                         placeholder="All Types"
                     />
                     <button
@@ -891,8 +966,10 @@ export default function CarrierManagement({ carriers, filters, totalCount, state
                             <select
                                 value={perPage}
                                 onChange={e => {
- const v = Number(e.target.value); setPerPage(v); applyFilter({ per_page: v, page: 1 }); 
-}}
+                                    const v = Number(e.target.value); 
+                                    setPerPage(v); 
+                                    applyFilter({ per_page: v, page: 1 }); 
+                                }}
                                 className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm focus:outline-none"
                             >
                                 {[10, 25, 50, 100].map(n => <option key={n}>{n}</option>)}

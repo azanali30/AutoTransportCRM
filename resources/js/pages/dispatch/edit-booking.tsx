@@ -101,7 +101,6 @@ type Props = {
 
 const formatAmount = (amount: any): string => {
     const num = Number(amount);
-
     return isNaN(num) ? '0.00' : num.toFixed(2);
 };
 
@@ -120,10 +119,55 @@ const defaultVehicle: BookingVehicle = {
     additional_info: '',
 };
 
+// ✅ Helper function to normalize dispatch status
+function normalizeDispatchStatus(status: string): string {
+    if (!status) return 'pending';
+    const lower = status.toLowerCase();
+    
+    const mapping: Record<string, string> = {
+        'pending': 'pending',
+        'listed': 'listed',
+        'dispatched': 'dispatched',
+        'assigned': 'dispatched',
+        'in_transit': 'dispatched',
+        'in transit': 'dispatched',
+        'picked_up': 'picked_up',
+        'picked up': 'picked_up',
+        'pickedup': 'picked_up',
+        'delivered': 'delivered',
+        'completed': 'delivered',
+        'cancelled': 'cancelled',
+    };
+    
+    return mapping[lower] || lower;
+}
+
+// ✅ Function to map dispatch_status to request_status (for display only)
+function mapDispatchToRequestStatus(dispatchStatus: string): string {
+    if (!dispatchStatus) return 'Pending';
+    
+    const normalized = normalizeDispatchStatus(dispatchStatus);
+    
+    // ✅ Only map for display - don't save these values to database
+    const mapping: Record<string, string> = {
+        'listed': 'In Progress',  // Only for display
+        'dispatched': 'In Progress', // Only for display
+        'picked_up': 'In Progress', // Only for display
+        'delivered': 'Completed', // Only for display
+        'cancelled': 'Cancelled',
+        'pending': 'Pending',
+    };
+    
+    return mapping[normalized] || 'Pending';
+}
+
 export default function DispatcherEditBooking({ booking, carriers, customers, drivers, auth }: Props) {
     const initialVehicles = Array.isArray(booking.vehicles) && booking.vehicles.length > 0
         ? booking.vehicles
         : [{ ...defaultVehicle }];
+
+    // ✅ Display mapped status but keep original for saving
+    const displayRequestStatus = mapDispatchToRequestStatus(booking.dispatch_status || '');
 
     const [form, setForm] = useState({
         customer_id: booking.customer_id || '',
@@ -132,7 +176,8 @@ export default function DispatcherEditBooking({ booking, carriers, customers, dr
         sales_amount: booking.sales_amount || '',
         dispatcher_amount: booking.dispatcher_amount || '',
         driver_amount: booking.driver_amount || '',
-        request_status: booking.request_status || 'Pending',
+        request_status: booking.request_status || 'Pending', // ✅ Keep original for saving
+        display_request_status: displayRequestStatus, // ✅ For display only
         deal_status: booking.deal_status || 'Open',
         is_auction: booking.is_auction || false,
         notes: booking.notes || '',
@@ -264,8 +309,11 @@ export default function DispatcherEditBooking({ booking, carriers, customers, dr
         setSubmitting(true);
         setErrors({});
 
+        // ✅ Keep the original request_status for saving
         const submitData = {
             ...form,
+            // Remove display field before saving
+            display_request_status: undefined,
             dispatcher_amount: dispatcherAmount >= 0 ? dispatcherAmount : 0,
             approved_by: form.request_status === 'Approved' ? (auth?.user?.id || null) : null,
         };
@@ -282,18 +330,20 @@ export default function DispatcherEditBooking({ booking, carriers, customers, dr
         });
     };
 
+    // ✅ Only these statuses are saved to database
     const statusOptions = [
-    { value: 'Pending', label: 'Pending' },
-    { value: 'Approved', label: 'Approved' },
-    { value: 'Rejected', label: 'Rejected' },
-    { value: 'Completed', label: 'Completed' },
-    { value: 'Cancelled', label: 'Cancelled' },
-];
+        { value: 'Pending', label: 'Pending' },
+        { value: 'Approved', label: 'Approved' },
+        { value: 'Rejected', label: 'Rejected' },
+        { value: 'Completed', label: 'Completed' },
+        { value: 'Cancelled', label: 'Cancelled' },
+    ];
 
     const dispatchStatusOptions = [
-        { value: 'Listed', label: 'Listed' },
-        { value: 'Dispatched', label: 'Dispatched' },
-        { value: 'Picked_up', label: 'Picked up' },
+        { value: 'pending', label: 'Pending' },
+        { value: 'listed', label: 'Listed' },
+        { value: 'dispatched', label: 'Dispatched' },
+        { value: 'picked_up', label: 'Picked Up' },
         { value: 'delivered', label: 'Delivered' },
         { value: 'cancelled', label: 'Cancelled' },
     ];
@@ -796,7 +846,7 @@ export default function DispatcherEditBooking({ booking, carriers, customers, dr
                             <div className="p-6 space-y-4">
                                 <div>
                                     <label className="block text-xs font-medium text-muted-foreground mb-1">
-                                        Order Status
+                                        Order Status (Actual)
                                     </label>
                                     <select
                                         name="request_status"
@@ -814,6 +864,14 @@ export default function DispatcherEditBooking({ booking, carriers, customers, dr
                                             Approved by: {auth?.user?.name || 'Current User'}
                                         </p>
                                     )}
+                                    {/* ✅ Show mapped status for display */}
+                                    <div className="mt-2 p-2 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200">
+                                        <p className="text-xs text-blue-700 dark:text-blue-400">
+                                            <span className="font-semibold">Display Status:</span>{' '}
+                                            {mapDispatchToRequestStatus(form.dispatch_status || '')}
+                                            <span className="ml-2 text-xs opacity-70">(Based on Dispatch Status)</span>
+                                        </p>
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-medium text-muted-foreground mb-1">

@@ -24,10 +24,21 @@ use App\Http\Controllers\Sales\SalesNotificationController;
 use App\Http\Controllers\Sales\PaymentController;
 use App\Http\Controllers\uship\UshipLeadController;
 use App\Http\Controllers\uship\UshipNotificationController;
+
+use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
+
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => redirect()->route('login'))->name('home');
+
+Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])
+    ->middleware(['auth'])
+    ->name('password.confirm');
+
+// ✅ POST request: Password verify karega aur redirect karega (JSON/Redirect)
+Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])
+    ->middleware(['auth']);
 
 // API endpoint for customer dropdowns
 Route::get('/api/customers/dropdown', [CustomerController::class, 'getCustomersForDropdown'])

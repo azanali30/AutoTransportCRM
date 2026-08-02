@@ -146,3 +146,9 @@
         font-size: 15px;
     }
 }
+
+/* Increase sidebar width */
+.sidebar {
+    width: 280px; /* Default se bada karein */
+    min-width: 280px;
+}

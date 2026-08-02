@@ -25,7 +25,7 @@ class Carrier extends Model
         'country',
         'trailer_types',
         'insurance_expiry',
-        'operating_states',
+        'operating_states',        // ✅ Added
         'current_location',
         'current_route',
         'available_capacity',
@@ -36,12 +36,17 @@ class Carrier extends Model
     ];
 
     protected $casts = [
-        'trailer_types' => 'array',
-        'operating_states' => 'array',
+        'trailer_types' => 'array',       // ✅ JSON array
+        'operating_states' => 'array',    // ✅ JSON array
         'insurance_expiry' => 'date',
         'rating' => 'decimal:1',
         'available_capacity' => 'integer',
     ];
+
+    // ── Status Constants ───────────────────────────────────────
+    const STATUS_ACTIVE = 'active';
+    const STATUS_INACTIVE = 'inactive';
+    const STATUS_SUSPENDED = 'suspended';
 
     // ── Relationships ──────────────────────────────────────────
     public function createdBy(): BelongsTo
@@ -49,17 +54,20 @@ class Carrier extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    // ── Scopes ──────────────────────────────────────────────────
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
 
-    // ✅ Add this scope
+    // ── Scopes ──────────────────────────────────────────────────
     public function scopeActive($query)
     {
-        return $query->where('status', 'active');
+        return $query->where('status', self::STATUS_ACTIVE);
     }
 
     public function scopeAvailable($query)
     {
-        return $query->where('status', 'active')
+        return $query->where('status', self::STATUS_ACTIVE)
             ->where('available_capacity', '>', 0);
     }
 
@@ -90,22 +98,91 @@ class Carrier extends Model
         return $query->where('state', $state);
     }
 
+    public function scopeByOperatingState($query, $state)
+    {
+        return $query->whereJsonContains('operating_states', $state);
+    }
+
     // ── Accessors ──────────────────────────────────────────────
     public function getStatusLabelAttribute(): string
     {
         return [
-            'active' => 'Active',
-            'inactive' => 'Inactive',
-            'suspended' => 'Suspended',
+            self::STATUS_ACTIVE => 'Active',
+            self::STATUS_INACTIVE => 'Inactive',
+            self::STATUS_SUSPENDED => 'Suspended',
         ][$this->status] ?? $this->status;
     }
 
     public function getStatusColorAttribute(): string
     {
         return [
-            'active' => 'bg-green-100 text-green-700',
-            'inactive' => 'bg-gray-100 text-gray-700',
-            'suspended' => 'bg-red-100 text-red-700',
+            self::STATUS_ACTIVE => 'bg-green-100 text-green-700',
+            self::STATUS_INACTIVE => 'bg-yellow-100 text-yellow-700',
+            self::STATUS_SUSPENDED => 'bg-red-100 text-red-700',
         ][$this->status] ?? 'bg-gray-100 text-gray-700';
+    }
+
+    public function getFullAddressAttribute(): string
+    {
+        $parts = array_filter([
+            $this->address,
+            $this->city,
+            $this->state,
+            $this->zip,
+            $this->country,
+        ]);
+
+        return implode(', ', $parts) ?: 'N/A';
+    }
+
+    public function getTrailerTypesListAttribute(): string
+    {
+        if (empty($this->trailer_types)) {
+            return 'N/A';
+        }
+
+        $labels = [
+            'open' => 'Open',
+            'enclosed' => 'Enclosed',
+            'tow_away' => 'Tow Away',
+            'flatbed' => 'Flatbed',
+            'refrigerated' => 'Refrigerated',
+            'dry_van' => 'Dry Van',
+        ];
+
+        $types = array_map(function ($type) use ($labels) {
+            return $labels[$type] ?? ucfirst(str_replace('_', ' ', $type));
+        }, $this->trailer_types);
+
+        return implode(', ', $types);
+    }
+
+    public function getOperatingStatesListAttribute(): string
+    {
+        if (empty($this->operating_states)) {
+            return 'N/A';
+        }
+
+        return implode(', ', $this->operating_states);
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->company_name . ' (MC: ' . $this->mc_number . ')';
+    }
+
+    public function getIsAvailableAttribute(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE && $this->available_capacity > 0;
+    }
+
+    public function getRatingStarsAttribute(): string
+    {
+        $rating = $this->rating ?? 0;
+        $full = floor($rating);
+        $half = $rating - $full >= 0.5 ? 1 : 0;
+        $empty = 5 - $full - $half;
+
+        return str_repeat('★', $full) . str_repeat('½', $half) . str_repeat('☆', $empty);
     }
 }

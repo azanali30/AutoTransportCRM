@@ -127,6 +127,24 @@ function normalizeDispatchStatus(status: string): string {
     return mapping[lower] || lower;
 }
 
+// ✅ Function to map dispatch_status to request_status
+function mapDispatchToRequestStatus(dispatchStatus: string): string {
+    if (!dispatchStatus) return 'Pending';
+    
+    const normalized = normalizeDispatchStatus(dispatchStatus);
+    
+    const mapping: Record<string, string> = {
+        'listed': 'In Progress',
+        'dispatched': 'In Progress',
+        'picked_up': 'In Progress',
+        'delivered': 'Completed',
+        'cancelled': 'Cancelled',
+        'pending': 'Pending',
+    };
+    
+    return mapping[normalized] || 'Pending';
+}
+
 // ✅ StatusBadge - Request status
 function StatusBadge({ status }: { status: string }) {
     const safeStatus = status || 'Pending';
@@ -144,7 +162,7 @@ function StatusBadge({ status }: { status: string }) {
     );
 }
 
-// ✅ DispatchStatusBadge - Only ONE function (fixed)
+// ✅ DispatchStatusBadge
 function DispatchStatusBadge({ status }: { status: string }) {
     const normalizedStatus = normalizeDispatchStatus(status);
     const style = dispatchStatusStyles[normalizedStatus] || dispatchStatusStyles['pending'];
@@ -243,14 +261,27 @@ export default function DispatcherBookings({
     const [sortField, setSortField] = useState(filters?.sort_field ?? 'created_at');
     const [sortDirection, setSortDirection] = useState(filters?.sort_direction ?? 'desc');
 
-    const stats = statusCounts || {
-        total: bookings?.total || 0,
-        pending: bookings?.data?.filter(b => b.request_status === 'Pending').length || 0,
-        confirmed: bookings?.data?.filter(b => b.request_status === 'Approved').length || 0,
-        in_progress: bookings?.data?.filter(b => b.request_status === 'In Progress').length || 0,
-        completed: bookings?.data?.filter(b => b.request_status === 'Completed').length || 0,
-        cancelled: bookings?.data?.filter(b => b.request_status === 'Cancelled').length || 0,
+    // ✅ Calculate stats based on mapped statuses
+    const calculateStats = () => {
+        const data = bookings?.data || [];
+        
+        // Count based on mapped status from dispatch_status
+        const mappedStatuses = data.map(b => ({
+            ...b,
+            displayStatus: mapDispatchToRequestStatus(b.dispatch_status)
+        }));
+
+        const total = data.length;
+        const pending = mappedStatuses.filter(b => b.displayStatus === 'Pending').length;
+        const confirmed = mappedStatuses.filter(b => b.displayStatus === 'Approved').length;
+        const in_progress = mappedStatuses.filter(b => b.displayStatus === 'In Progress').length;
+        const completed = mappedStatuses.filter(b => b.displayStatus === 'Completed').length;
+        const cancelled = mappedStatuses.filter(b => b.displayStatus === 'Cancelled').length;
+
+        return { total, pending, confirmed, in_progress, completed, cancelled };
     };
+
+    const stats = statusCounts || calculateStats();
 
     const applyFilter = (params: object = {}) => {
         const queryParams: Record<string, any> = {
@@ -353,7 +384,7 @@ export default function DispatcherBookings({
                     </div>
                 </div>
 
-                {/* Stats Cards */}
+                {/* Stats Cards - Now showing mapped statuses */}
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
                     <div className="rounded-xl border border-border bg-card p-3 text-center hover:shadow-md transition-shadow">
                         <p className="text-xs text-muted-foreground">Total</p>
@@ -557,6 +588,9 @@ export default function DispatcherBookings({
                                             ? `${delivery.city}, ${delivery.state}` 
                                             : 'N/A';
 
+                                        // ✅ Get mapped status based on dispatch_status
+                                        const displayStatus = mapDispatchToRequestStatus(booking.dispatch_status);
+
                                         return (
                                             <tr key={booking.id} className="border-b border-border hover:bg-muted/20 transition-colors group">
                                                 <td className="px-4 py-3.5 text-sm text-muted-foreground">
@@ -597,10 +631,10 @@ export default function DispatcherBookings({
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3.5">
-                                                    <StatusBadge status={booking.request_status} />
+                                                    {/* ✅ Show mapped status instead of request_status */}
+                                                    <StatusBadge status={displayStatus} />
                                                 </td>
                                                 <td className="px-4 py-3.5">
-                                                    {/* ✅ Using the fixed DispatchStatusBadge */}
                                                     <DispatchStatusBadge status={booking.dispatch_status} />
                                                 </td>
                                                 <td className="px-4 py-3.5">
