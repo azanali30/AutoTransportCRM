@@ -11,19 +11,18 @@ class Payment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'invoice_id',
-        'order_id',
-        'customer_id',
-        'amount',
-        'payment_method',
-        'status',
-        'transaction_id',
-        'payment_date',
-        'received_by', // ✅ Add this field
-        'notes',
-        'created_by',
+    'order_id',
+    'customer_id',
+    'amount',
+    'payment_type',
+    'payment_method',
+    'transaction_id',
+    'payment_date',
+    'notes',
+    'status',
+    'received_by',
     'payment_ref',
-    ];
+];
 
     protected $casts = [
         'amount' => 'decimal:2',

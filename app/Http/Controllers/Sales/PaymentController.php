@@ -157,20 +157,29 @@ class PaymentController extends Controller
         abort(403, 'You can only create payments for your own customers.');
     }
 
-    // Generate payment reference
-    $year = date('Y');
-    $count = Payment::whereYear('created_at', $year)->count() + 1;
-    $reference = 'PAY-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
+    try {
+        $year = date('Y');
+        $count = Payment::whereYear('created_at', $year)->count() + 1;
+        $reference = 'PAY-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
 
-    $validated['payment_ref'] = $reference;
-    $validated['received_by'] = auth()->id();
+        $validated['payment_ref'] = $reference;
+        $validated['received_by'] = auth()->id();
 
-    $payment = Payment::create($validated);
+        $payment = Payment::create($validated);
 
-    $this->sendPaymentNotifications($payment, $booking, $customer);
+        $this->sendPaymentNotifications($payment, $booking, $customer);
 
-    return redirect()->route('sales.payments.index')
-        ->with('success', "Payment {$reference} recorded successfully.");
+        return redirect()->route('sales.payments.index')
+            ->with('success', "Payment {$reference} recorded successfully.");
+
+    } catch (\Exception $e) {
+        \Log::error('Payment creation error: '.$e->getMessage());
+
+        // ✅ Inertia-safe error response — redirect ke saath error dikhayega
+        return redirect()->back()
+            ->withErrors(['general' => 'Failed to create payment: '.$e->getMessage()])
+            ->withInput();
+    }
 }
 
     public function edit(Payment $payment): Response
