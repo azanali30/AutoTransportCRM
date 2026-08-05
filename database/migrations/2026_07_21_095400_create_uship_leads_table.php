@@ -65,8 +65,7 @@ return new class extends Migration
             $table->string('dealership_phone')->nullable();
 
             // Images
-            $table->longText('images')->nullable();
-
+$table->text('images')->nullable();
             // Notes
             $table->text('notes')->nullable();
 
