@@ -6,17 +6,15 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('uship_leads', function (Blueprint $table) {
             $table->id();
 
             // Assignment
-            $table->foreignId('assigned_by')->nullable()->constrained('users')->onDelete('set null');
-            $table->foreignId('sales_agent_id')->nullable()->constrained('users')->onDelete('set null');
+            $table->foreignId('assigned_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('sales_agent_id')->nullable()->constrained('users')->nullOnDelete();
+
             $table->string('status')->default('New');
             $table->string('uship_listing_id')->nullable();
 
@@ -25,54 +23,56 @@ return new class extends Migration
             $table->string('pickup_state');
             $table->string('delivery_city');
             $table->string('delivery_state');
+
             $table->date('pickup_from')->nullable();
             $table->date('pickup_to')->nullable();
-            $table->decimal('lowest_offer', 10, 2)->nullable();
-            $table->string('service_type')->nullable();
 
-            // Category
+            $table->decimal('lowest_offer', 10, 2)->nullable();
+
+            $table->string('service_type')->nullable();
             $table->string('category')->nullable();
 
-            // Vehicle Details - Common
+            // Vehicle
             $table->year('year')->nullable();
             $table->string('make')->nullable();
             $table->string('model')->nullable();
+
             $table->string('vin')->nullable();
             $table->string('stock')->nullable();
 
-            // Vehicle Measurements
             $table->decimal('length', 10, 2)->nullable();
             $table->decimal('width', 10, 2)->nullable();
             $table->decimal('height', 10, 2)->nullable();
+
             $table->decimal('ground_clearance', 10, 2)->nullable();
             $table->decimal('wheel_base', 10, 2)->nullable();
             $table->decimal('curb_weight', 10, 2)->nullable();
 
-            // Vehicle Options
             $table->boolean('vehicle_runs')->default(false);
             $table->boolean('modified')->default(false);
             $table->boolean('sidecar')->default(false);
             $table->boolean('trike')->default(false);
             $table->boolean('on_trailer')->default(false);
 
-            // Customer Information
+            // Customer
             $table->string('customer_name');
             $table->string('customer_phone');
             $table->string('customer_email')->nullable();
 
-            // Dealer Information
+            // Dealer
             $table->string('dealership_name')->nullable();
             $table->text('dealership_address')->nullable();
             $table->string('dealership_phone')->nullable();
 
+            // Images
+            $table->longText('images')->nullable();
+
             // Notes
             $table->text('notes')->nullable();
 
-            // Timestamps
             $table->timestamps();
             $table->softDeletes();
 
-            // Indexes
             $table->index('status');
             $table->index('category');
             $table->index('sales_agent_id');
@@ -81,9 +81,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('uship_leads');
