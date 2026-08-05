@@ -128,77 +128,50 @@ class PaymentController extends Controller
     }
 
     public function store(Request $request)
-    {
-        $user = auth()->user();
+{
+    $user = auth()->user();
 
-        if (! $user->isAdmin() && ! $user->isSalesAgent() && ! $user->isUshipAgent()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized.',
-            ], 403);
-        }
-
-        try {
-            $validated = $request->validate([
-                'order_id' => 'required|exists:bookings,id',
-                'customer_id' => 'required|exists:customers,id',
-                'amount' => 'required|numeric|min:0.01',
-                'payment_type' => 'required|in:Deposit,Balance,Full Payment,Refund',
-                'payment_method' => 'required|in:Zelle,Cash App,Credit Card,ACH,Cash,Check,Wire Transfer,Other',
-                'transaction_id' => 'nullable|string|max:100',
-                'payment_date' => 'required|date',
-                'notes' => 'nullable|string',
-                'status' => 'required|in:Pending,Completed,Failed,Refunded',
-            ]);
-
-            $booking = Booking::findOrFail($validated['order_id']);
-            if (! $user->isAdmin() && $booking->booked_by !== $user->id) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'You can only create payments for your own orders.',
-                ], 403);
-            }
-
-            $customer = Customer::findOrFail($validated['customer_id']);
-            if (! $user->isAdmin() && $customer->created_by !== $user->id) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'You can only create payments for your own customers.',
-                ], 403);
-            }
-
-            // Generate payment reference
-            $year = date('Y');
-            $count = Payment::whereYear('created_at', $year)->count() + 1;
-            $reference = 'PAY-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
-
-            $validated['payment_ref'] = $reference;
-            $validated['received_by'] = auth()->id();
-
-            $payment = Payment::create($validated);
-
-            $this->sendPaymentNotifications($payment, $booking, $customer);
-
-            return response()->json([
-                'success' => true,
-                'message' => "Payment {$reference} recorded successfully.",
-                'payment' => $payment,
-            ]);
-
-        } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'errors' => $e->errors(),
-            ], 422);
-        } catch (\Exception $e) {
-            \Log::error('Payment creation error: '.$e->getMessage());
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to create payment: '.$e->getMessage(),
-            ], 500);
-        }
+    if (! $user->isAdmin() && ! $user->isSalesAgent() && ! $user->isUshipAgent()) {
+        abort(403, 'Unauthorized.');
     }
+
+    $validated = $request->validate([
+        'order_id' => 'required|exists:bookings,id',
+        'customer_id' => 'required|exists:customers,id',
+        'amount' => 'required|numeric|min:0.01',
+        'payment_type' => 'required|in:Deposit,Balance,Full Payment,Refund',
+        'payment_method' => 'required|in:Zelle,Cash App,Credit Card,ACH,Cash,Check,Wire Transfer,Other',
+        'transaction_id' => 'nullable|string|max:100',
+        'payment_date' => 'required|date',
+        'notes' => 'nullable|string',
+        'status' => 'required|in:Pending,Completed,Failed,Refunded',
+    ]);
+
+    $booking = Booking::findOrFail($validated['order_id']);
+    if (! $user->isAdmin() && $booking->booked_by !== $user->id) {
+        abort(403, 'You can only create payments for your own orders.');
+    }
+
+    $customer = Customer::findOrFail($validated['customer_id']);
+    if (! $user->isAdmin() && $customer->created_by !== $user->id) {
+        abort(403, 'You can only create payments for your own customers.');
+    }
+
+    // Generate payment reference
+    $year = date('Y');
+    $count = Payment::whereYear('created_at', $year)->count() + 1;
+    $reference = 'PAY-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
+
+    $validated['payment_ref'] = $reference;
+    $validated['received_by'] = auth()->id();
+
+    $payment = Payment::create($validated);
+
+    $this->sendPaymentNotifications($payment, $booking, $customer);
+
+    return redirect()->route('sales.payments.index')
+        ->with('success', "Payment {$reference} recorded successfully.");
+}
 
     public function edit(Payment $payment): Response
     {

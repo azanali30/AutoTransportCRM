@@ -22,6 +22,7 @@ class Payment extends Model
         'received_by', // ✅ Add this field
         'notes',
         'created_by',
+    'payment_ref',
     ];
 
     protected $casts = [
