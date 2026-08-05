@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('invoices', function (Blueprint $table) {
@@ -37,7 +34,7 @@ return new class extends Migration
             $table->date('invoice_date');
             $table->date('due_date')->nullable();
 
-            // Payment
+            // Payment Method
             $table->enum('payment_method', [
                 'Zelle',
                 'Venmo',
@@ -49,7 +46,7 @@ return new class extends Migration
                 'Other',
             ]);
 
-            // Optional Stripe Payment Link
+            // Stripe Payment Link
             $table->text('payment_link')->nullable();
 
             // Status
@@ -62,10 +59,13 @@ return new class extends Migration
                 'Cancelled',
             ])->default('Draft');
 
+            // ✅ Add here
+            $table->string('invoice_type')->nullable();
+
             // Notes
             $table->text('notes')->nullable();
 
-            // User who created invoice
+            // Created By
             $table->foreignId('created_by')
                 ->constrained('users')
                 ->cascadeOnDelete();
@@ -75,11 +75,10 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
+
     public function down(): void
     {
         Schema::dropIfExists('invoices');
     }
+
 };
