@@ -22,7 +22,7 @@ use App\Http\Controllers\Sales\DashboardController as SalesDashboardController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\PaymentController;
 use App\Http\Controllers\Sales\SalesNotificationController;
-use App\Http\Controllers\uship\UshipLeadController;
+use App\Http\Controllers\Uship\UshipLeadController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
