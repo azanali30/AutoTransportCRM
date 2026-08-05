@@ -12,8 +12,6 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-
-use Illuminate\Database\Eloquent\Relations\HasMany; 
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,7 +36,7 @@ class InvoiceController extends Controller
             'customer',
             'createdBy',
         ])
-            ->when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+            ->when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
                 return $query->whereHas('booking', function ($q) use ($user) {
                     $q->where('booked_by', $user->id);
                 });
@@ -63,13 +61,13 @@ class InvoiceController extends Controller
             ->withQueryString();
 
         $orders = Booking::with('customer')
-            ->when(!$user->isAdmin(), function ($query) use ($user) {
+            ->when(! $user->isAdmin(), function ($query) use ($user) {
                 return $query->where('booked_by', $user->id);
             })
             ->orderBy('reference', 'desc')
             ->get();
 
-        $customers = Customer::when(!$user->isAdmin(), function ($query) use ($user) {
+        $customers = Customer::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->where('created_by', $user->id);
         })
             ->orderBy('name')
@@ -85,7 +83,7 @@ class InvoiceController extends Controller
                 'status',
                 'payment_method',
             ]),
-            'totalCount' => Invoice::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+            'totalCount' => Invoice::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
                 return $query->whereHas('booking', function ($q) use ($user) {
                     $q->where('booked_by', $user->id);
                 });
@@ -101,18 +99,18 @@ class InvoiceController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->isAdmin() && !$user->isSalesAgent()) {
+        if (! $user->isAdmin() && ! $user->isSalesAgent()) {
             abort(403, 'Unauthorized.');
         }
 
         $orders = Booking::with('customer')
-            ->when(!$user->isAdmin(), function ($query) use ($user) {
+            ->when(! $user->isAdmin(), function ($query) use ($user) {
                 return $query->where('booked_by', $user->id);
             })
             ->orderBy('reference', 'desc')
             ->get();
 
-        $customers = Customer::when(!$user->isAdmin(), function ($query) use ($user) {
+        $customers = Customer::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->where('created_by', $user->id);
         })
             ->orderBy('name')
@@ -132,7 +130,7 @@ class InvoiceController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->isAdmin() && !$user->isSalesAgent()) {
+        if (! $user->isAdmin() && ! $user->isSalesAgent()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -155,14 +153,14 @@ class InvoiceController extends Controller
 
             // Security: Verify the booking belongs to the user
             $booking = Booking::findOrFail($validated['booking_id']);
-            if (!$user->isAdmin() && $booking->booked_by !== $user->id) {
+            if (! $user->isAdmin() && $booking->booked_by !== $user->id) {
                 return redirect()->back()
                     ->withErrors(['booking_id' => 'You can only create invoices for your own orders.']);
             }
 
             // Security: Verify the customer belongs to the user
             $customer = Customer::findOrFail($validated['customer_id']);
-            if (!$user->isAdmin() && $customer->created_by !== $user->id) {
+            if (! $user->isAdmin() && $customer->created_by !== $user->id) {
                 return redirect()->back()
                     ->withErrors(['customer_id' => 'You can only create invoices for your own customers.']);
             }
@@ -170,7 +168,7 @@ class InvoiceController extends Controller
             // Generate invoice number
             $year = date('Y');
             $count = Invoice::whereYear('created_at', $year)->count() + 1;
-            $invoiceNo = 'INV-' . $year . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            $invoiceNo = 'INV-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
 
             $validated['invoice_no'] = $invoiceNo;
             $validated['created_by'] = auth()->id();
@@ -202,9 +200,9 @@ class InvoiceController extends Controller
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            \Log::error('Invoice creation error: ' . $e->getMessage());
+            \Log::error('Invoice creation error: '.$e->getMessage());
 
-            return back()->withErrors(['error' => 'Failed to create invoice: ' . $e->getMessage()])->withInput();
+            return back()->withErrors(['error' => 'Failed to create invoice: '.$e->getMessage()])->withInput();
         }
     }
 
@@ -214,7 +212,7 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice): Response
     {
         $user = auth()->user();
-        if (!$user->isAdmin() && !$user->isDispatcher()) {
+        if (! $user->isAdmin() && ! $user->isDispatcher()) {
             $booking = Booking::find($invoice->booking_id);
             if ($booking && $booking->booked_by !== $user->id) {
                 abort(403, 'You can only view your own invoices.');
@@ -242,78 +240,79 @@ class InvoiceController extends Controller
     /**
      * Show the form for editing the specified invoice.
      */
-/**
- * Show the form for editing the specified invoice.
- */
-/**
- * Show the form for editing the specified invoice.
- */
-public function edit(Invoice $invoice)
-{
-    $user = auth()->user();
-    
-    // ✅ Allow admin to edit any invoice
-    if ($user->isAdmin()) {
-        $invoice->load([
-            'booking',
-            'booking.customer',
-            'booking.vehicles',
-            'customer',
-            'createdBy:id,name',
-            'payments',
-        ]);
+    /**
+     * Show the form for editing the specified invoice.
+     */
+    /**
+     * Show the form for editing the specified invoice.
+     */
+    public function edit(Invoice $invoice)
+    {
+        $user = auth()->user();
 
-        $customers = Customer::orderBy('name')->get(['id', 'name', 'email', 'phone']);
-        $bookings = Booking::with('customer')
-            ->where('request_status', '!=', 'Cancelled')
-            ->orderBy('created_at', 'desc')
-            ->get(['id', 'reference', 'customer_id', 'sales_amount']);
+        // ✅ Allow admin to edit any invoice
+        if ($user->isAdmin()) {
+            $invoice->load([
+                'booking',
+                'booking.customer',
+                'booking.vehicles',
+                'customer',
+                'createdBy:id,name',
+                'payments',
+            ]);
 
-        return Inertia::render('sales/invoices/edit', [
-            'invoice' => $invoice,
-            'customers' => $customers,
-            'bookings' => $bookings,
-            'statuses' => Invoice::getStatuses(),
-        ]);
+            $customers = Customer::orderBy('name')->get(['id', 'name', 'email', 'phone']);
+            $bookings = Booking::with('customer')
+                ->where('request_status', '!=', 'Cancelled')
+                ->orderBy('created_at', 'desc')
+                ->get(['id', 'reference', 'customer_id', 'sales_amount']);
+
+            return Inertia::render('sales/invoices/edit', [
+                'invoice' => $invoice,
+                'customers' => $customers,
+                'bookings' => $bookings,
+                'statuses' => Invoice::getStatuses(),
+            ]);
+        }
+
+        // ✅ Allow sales agents to edit their own invoices
+        if ($user->isSalesAgent() && $invoice->created_by === $user->id) {
+            $invoice->load([
+                'booking',
+                'booking.customer',
+                'booking.vehicles',
+                'customer',
+                'createdBy:id,name',
+                'payments',
+            ]);
+
+            $customers = Customer::where('created_by', $user->id)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'phone']);
+
+            $bookings = Booking::with('customer')
+                ->where('booked_by', $user->id)
+                ->where('request_status', '!=', 'Cancelled')
+                ->orderBy('created_at', 'desc')
+                ->get(['id', 'reference', 'customer_id', 'sales_amount']);
+
+            return Inertia::render('sales/invoices/edit', [
+                'invoice' => $invoice,
+                'customers' => $customers,
+                'bookings' => $bookings,
+                'statuses' => Invoice::getStatuses(),
+            ]);
+        }
+
+        abort(403, 'You do not have permission to edit this invoice.');
     }
-    
-    // ✅ Allow sales agents to edit their own invoices
-    if ($user->isSalesAgent() && $invoice->created_by === $user->id) {
-        $invoice->load([
-            'booking',
-            'booking.customer',
-            'booking.vehicles',
-            'customer',
-            'createdBy:id,name',
-            'payments',
-        ]);
 
-        $customers = Customer::where('created_by', $user->id)
-            ->orderBy('name')
-            ->get(['id', 'name', 'email', 'phone']);
-        
-        $bookings = Booking::with('customer')
-            ->where('booked_by', $user->id)
-            ->where('request_status', '!=', 'Cancelled')
-            ->orderBy('created_at', 'desc')
-            ->get(['id', 'reference', 'customer_id', 'sales_amount']);
-
-        return Inertia::render('sales/invoices/edit', [
-            'invoice' => $invoice,
-            'customers' => $customers,
-            'bookings' => $bookings,
-            'statuses' => Invoice::getStatuses(),
-        ]);
-    }
-    
-    abort(403, 'You do not have permission to edit this invoice.');
-}
     /**
      * Update the specified invoice in storage.
      */
     public function update(Request $request, Invoice $invoice)
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -344,7 +343,7 @@ public function edit(Invoice $invoice)
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to update invoice: ' . $e->getMessage()])->withInput();
+            return back()->withErrors(['error' => 'Failed to update invoice: '.$e->getMessage()])->withInput();
         }
     }
 
@@ -353,7 +352,7 @@ public function edit(Invoice $invoice)
      */
     public function destroy(Invoice $invoice)
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -365,7 +364,7 @@ public function edit(Invoice $invoice)
                 ->with('success', "Invoice {$invoiceNo} deleted successfully.");
 
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to delete invoice: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'Failed to delete invoice: '.$e->getMessage()]);
         }
     }
 
@@ -373,34 +372,35 @@ public function edit(Invoice $invoice)
      * Update invoice status - ✅ FIXED: Allow Admin and Sales Agent
      */
     public function updateStatus(Request $request, Invoice $invoice)
-{
-    // ✅ Allow Admin AND Sales Agent
-    if (!auth()->user()->isAdmin() && !auth()->user()->isSalesAgent()) {
-        abort(403, 'Unauthorized. Only admins and sales agents can update invoice status.');
-    }
-
-    try {
-        $validated = $request->validate([
-            'status' => 'required|in:Draft,Sent,Pending,Partially Paid,Paid,Cancelled',
-        ]);
-
-        $oldStatus = $invoice->status;
-        $invoice->update(['status' => $validated['status']]);
-
-        // Send notification on status change
-        if ($oldStatus !== $invoice->status) {
-            $this->sendInvoiceStatusNotification($invoice, $oldStatus);
+    {
+        // ✅ Allow Admin AND Sales Agent
+        if (! auth()->user()->isAdmin() && ! auth()->user()->isSalesAgent()) {
+            abort(403, 'Unauthorized. Only admins and sales agents can update invoice status.');
         }
 
-        // ✅ FIX: JSON ki jagah Inertia Redirect return karein
-        return redirect()->back()->with('success', "Invoice status updated to {$validated['status']}");
+        try {
+            $validated = $request->validate([
+                'status' => 'required|in:Draft,Sent,Pending,Partially Paid,Paid,Cancelled',
+            ]);
 
-    } catch (ValidationException $e) {
-        return redirect()->back()->withErrors($e->errors());
-    } catch (\Exception $e) {
-        return redirect()->back()->with('error', 'Failed to update status: ' . $e->getMessage());
+            $oldStatus = $invoice->status;
+            $invoice->update(['status' => $validated['status']]);
+
+            // Send notification on status change
+            if ($oldStatus !== $invoice->status) {
+                $this->sendInvoiceStatusNotification($invoice, $oldStatus);
+            }
+
+            // ✅ FIX: JSON ki jagah Inertia Redirect return karein
+            return redirect()->back()->with('success', "Invoice status updated to {$validated['status']}");
+
+        } catch (ValidationException $e) {
+            return redirect()->back()->withErrors($e->errors());
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Failed to update status: '.$e->getMessage());
+        }
     }
-}
+
     /**
      * Download Invoice as PDF
      */
@@ -409,7 +409,7 @@ public function edit(Invoice $invoice)
         try {
             $user = auth()->user();
 
-            if (!$user->isAdmin() && !$user->isDispatcher()) {
+            if (! $user->isAdmin() && ! $user->isDispatcher()) {
                 $booking = Booking::find($invoice->booking_id);
                 if ($booking && $booking->booked_by !== $user->id) {
                     abort(403, 'Unauthorized.');
@@ -436,8 +436,9 @@ public function edit(Invoice $invoice)
             return $pdf->download("Invoice-{$invoice->invoice_no}.pdf");
 
         } catch (\Exception $e) {
-            \Log::error('PDF Generation Error: ' . $e->getMessage());
-            return back()->with('error', 'Failed to generate PDF: ' . $e->getMessage());
+            \Log::error('PDF Generation Error: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to generate PDF: '.$e->getMessage());
         }
     }
 
@@ -449,7 +450,7 @@ public function edit(Invoice $invoice)
         try {
             $user = auth()->user();
 
-            if (!$user->isAdmin() && !$user->isDispatcher()) {
+            if (! $user->isAdmin() && ! $user->isDispatcher()) {
                 $booking = Booking::find($invoice->booking_id);
                 if ($booking && $booking->booked_by !== $user->id) {
                     abort(403, 'Unauthorized.');
@@ -476,8 +477,9 @@ public function edit(Invoice $invoice)
             return $pdf->stream("Invoice-{$invoice->invoice_no}.pdf");
 
         } catch (\Exception $e) {
-            \Log::error('PDF Preview Error: ' . $e->getMessage());
-            return back()->with('error', 'Failed to preview PDF: ' . $e->getMessage());
+            \Log::error('PDF Preview Error: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to preview PDF: '.$e->getMessage());
         }
     }
 
@@ -489,7 +491,7 @@ public function edit(Invoice $invoice)
         try {
             $user = auth()->user();
 
-            if (!$user->isAdmin() && !$user->isDispatcher()) {
+            if (! $user->isAdmin() && ! $user->isDispatcher()) {
                 $booking = Booking::find($invoice->booking_id);
                 if ($booking && $booking->booked_by !== $user->id) {
                     abort(403, 'Unauthorized.');
@@ -509,7 +511,7 @@ public function edit(Invoice $invoice)
                 'createdBy:id,name',
             ]);
 
-            if (!$invoice->customer || !$invoice->customer->email) {
+            if (! $invoice->customer || ! $invoice->customer->email) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Customer email is required to send invoice.',
@@ -534,15 +536,15 @@ public function edit(Invoice $invoice)
 
             return response()->json([
                 'success' => true,
-                'message' => 'Invoice sent successfully to ' . $invoice->customer->email,
+                'message' => 'Invoice sent successfully to '.$invoice->customer->email,
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Invoice email sending error: ' . $e->getMessage());
+            \Log::error('Invoice email sending error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to send invoice: ' . $e->getMessage(),
+                'message' => 'Failed to send invoice: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -553,10 +555,10 @@ public function edit(Invoice $invoice)
     private function sendInvoiceEmailNotification(Invoice $invoice): void
     {
         try {
-            if (!$invoice->relationLoaded('customer')) {
+            if (! $invoice->relationLoaded('customer')) {
                 $invoice->load('customer');
             }
-            if (!$invoice->relationLoaded('booking')) {
+            if (! $invoice->relationLoaded('booking')) {
                 $invoice->load('booking');
             }
 
@@ -595,7 +597,7 @@ public function edit(Invoice $invoice)
                 );
             }
         } catch (\Exception $e) {
-            \Log::error('Failed to send invoice email notification: ' . $e->getMessage());
+            \Log::error('Failed to send invoice email notification: '.$e->getMessage());
         }
     }
 
@@ -605,7 +607,7 @@ public function edit(Invoice $invoice)
     private function sendInvoiceNotifications(Invoice $invoice): void
     {
         try {
-            if (!$invoice->relationLoaded('booking')) {
+            if (! $invoice->relationLoaded('booking')) {
                 $invoice->load([
                     'booking' => function ($q) {
                         $q->with([
@@ -695,7 +697,7 @@ public function edit(Invoice $invoice)
             }
 
         } catch (\Exception $e) {
-            \Log::error('Failed to send invoice notifications: ' . $e->getMessage(), [
+            \Log::error('Failed to send invoice notifications: '.$e->getMessage(), [
                 'invoice_id' => $invoice->id,
                 'trace' => $e->getTraceAsString(),
             ]);
@@ -708,10 +710,10 @@ public function edit(Invoice $invoice)
     private function sendInvoiceStatusNotification(Invoice $invoice, string $oldStatus): void
     {
         try {
-            if (!$invoice->relationLoaded('customer')) {
+            if (! $invoice->relationLoaded('customer')) {
                 $invoice->load('customer');
             }
-            if (!$invoice->relationLoaded('booking')) {
+            if (! $invoice->relationLoaded('booking')) {
                 $invoice->load('booking');
             }
 
@@ -769,7 +771,7 @@ public function edit(Invoice $invoice)
                 );
             }
         } catch (\Exception $e) {
-            \Log::error('Failed to send invoice status notification: ' . $e->getMessage(), [
+            \Log::error('Failed to send invoice status notification: '.$e->getMessage(), [
                 'invoice_id' => $invoice->id,
                 'old_status' => $oldStatus,
                 'new_status' => $invoice->status,

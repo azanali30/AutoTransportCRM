@@ -45,7 +45,9 @@ class Carrier extends Model
 
     // ── Status Constants ───────────────────────────────────────
     const STATUS_ACTIVE = 'active';
+
     const STATUS_INACTIVE = 'inactive';
+
     const STATUS_SUSPENDED = 'suspended';
 
     // ── Relationships ──────────────────────────────────────────
@@ -168,7 +170,7 @@ class Carrier extends Model
 
     public function getDisplayNameAttribute(): string
     {
-        return $this->company_name . ' (MC: ' . $this->mc_number . ')';
+        return $this->company_name.' (MC: '.$this->mc_number.')';
     }
 
     public function getIsAvailableAttribute(): bool
@@ -183,6 +185,6 @@ class Carrier extends Model
         $half = $rating - $full >= 0.5 ? 1 : 0;
         $empty = 5 - $full - $half;
 
-        return str_repeat('★', $full) . str_repeat('½', $half) . str_repeat('☆', $empty);
+        return str_repeat('★', $full).str_repeat('½', $half).str_repeat('☆', $empty);
     }
 }

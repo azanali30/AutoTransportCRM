@@ -1,12 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\CarrierController as AdminCarrierController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\InvoiceController as AdminInvoiceController;
-use App\Http\Controllers\Admin\AdminNotificationController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
@@ -20,15 +20,12 @@ use App\Http\Controllers\Sales\BookingController as SalesBookingController;
 use App\Http\Controllers\Sales\CustomerController;
 use App\Http\Controllers\Sales\DashboardController as SalesDashboardController;
 use App\Http\Controllers\Sales\InvoiceController;
-use App\Http\Controllers\Sales\SalesNotificationController;
 use App\Http\Controllers\Sales\PaymentController;
+use App\Http\Controllers\Sales\SalesNotificationController;
 use App\Http\Controllers\uship\UshipLeadController;
-use App\Http\Controllers\uship\UshipNotificationController;
-
-use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
-
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
 
 Route::get('/', fn () => redirect()->route('login'))->name('home');
 
@@ -139,7 +136,6 @@ Route::middleware(['auth', 'verified', 'role:sales_agent'])
     ->group(function () {
         // Dashboard
         Route::get('/dashboard', [SalesDashboardController::class, 'index'])->name('dashboard');
-
 
         // Customers
         Route::get('leads', [CustomerController::class, 'index'])->name('customers');

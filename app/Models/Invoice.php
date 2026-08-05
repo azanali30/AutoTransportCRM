@@ -5,8 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-use Illuminate\Database\Eloquent\Relations\HasMany; 
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Invoice extends Model
@@ -16,22 +15,35 @@ class Invoice extends Model
     // ─── Invoice Status Constants ─────────────────────────────────────────
 
     const STATUS_DRAFT = 'Draft';
+
     const STATUS_SENT = 'Sent';
+
     const STATUS_PENDING = 'Pending';
+
     const STATUS_PARTIALLY_PAID = 'Partially Paid';
+
     const STATUS_PAID = 'Paid';
+
     const STATUS_CANCELLED = 'Cancelled';
+
     const STATUS_OVERDUE = 'Overdue';
 
     // ─── Payment Method Constants ─────────────────────────────────────────
 
     const PAYMENT_ZELLE = 'Zelle';
+
     const PAYMENT_VENMO = 'Venmo';
+
     const PAYMENT_STRIPE = 'Stripe';
+
     const PAYMENT_ACH = 'ACH';
+
     const PAYMENT_CASH = 'Cash';
+
     const PAYMENT_CHECK = 'Check';
+
     const PAYMENT_WIRE_TRANSFER = 'Wire Transfer';
+
     const PAYMENT_OTHER = 'Other';
 
     protected $fillable = [
@@ -79,7 +91,7 @@ class Invoice extends Model
             if (empty($invoice->invoice_no)) {
                 $year = date('Y');
                 $count = static::whereYear('created_at', $year)->count() + 1;
-                $invoice->invoice_no = 'INV-' . $year . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+                $invoice->invoice_no = 'INV-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
             }
         });
     }
@@ -128,7 +140,7 @@ class Invoice extends Model
      */
     public function getFormattedAmountAttribute(): string
     {
-        return '$' . number_format((float) $this->amount, 2);
+        return '$'.number_format((float) $this->amount, 2);
     }
 
     /**
@@ -136,7 +148,7 @@ class Invoice extends Model
      */
     public function getFormattedTotalAttribute(): string
     {
-        return '$' . number_format((float) $this->total_amount, 2);
+        return '$'.number_format((float) $this->total_amount, 2);
     }
 
     /**
@@ -218,6 +230,7 @@ class Invoice extends Model
         foreach (self::getStatuses() as $status) {
             $statuses[$status] = self::getStatusLabel($status);
         }
+
         return $statuses;
     }
 

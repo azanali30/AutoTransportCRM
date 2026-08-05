@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Dispatcher;
 use App\Http\Controllers\Controller;
 use App\Models\Carrier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Log;
 
 class CarrierController extends Controller
 {
@@ -28,6 +29,7 @@ class CarrierController extends Controller
                 if ($availability === 'available') {
                     return $query->available();
                 }
+
                 return $query;
             })
             ->latest()
@@ -40,7 +42,7 @@ class CarrierController extends Controller
             'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
             'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
             'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
-            'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
+            'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
         ];
 
         $trailerTypes = ['open', 'enclosed', 'tow_away', 'flatbed', 'refrigerated', 'dry_van'];
@@ -63,7 +65,7 @@ class CarrierController extends Controller
             'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
             'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
             'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
-            'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
+            'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
         ];
         $trailerTypes = ['open', 'enclosed', 'tow_away', 'flatbed', 'refrigerated', 'dry_van'];
         $statuses = ['active', 'inactive', 'suspended'];
@@ -140,17 +142,18 @@ class CarrierController extends Controller
             return redirect()->route('dispatch.carriers')
                 ->with('success', "Carrier {$carrier->company_name} created successfully.");
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             Log::error('Validation Error:', ['errors' => $e->errors()]);
+
             return back()->withErrors($e->errors())->withInput();
-            
+
         } catch (\Exception $e) {
             Log::error('Carrier Creation Error:', [
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
-            
-            return back()->withErrors(['error' => 'Failed to create carrier: ' . $e->getMessage()])->withInput();
+
+            return back()->withErrors(['error' => 'Failed to create carrier: '.$e->getMessage()])->withInput();
         }
     }
 
@@ -229,10 +232,10 @@ class CarrierController extends Controller
         } catch (\Exception $e) {
             Log::error('Carrier Update Error:', [
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
-            
-            return back()->withErrors(['error' => 'Failed to update carrier: ' . $e->getMessage()])->withInput();
+
+            return back()->withErrors(['error' => 'Failed to update carrier: '.$e->getMessage()])->withInput();
         }
     }
 
@@ -247,10 +250,10 @@ class CarrierController extends Controller
 
         } catch (\Exception $e) {
             Log::error('Carrier Delete Error:', [
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ]);
-            
-            return back()->withErrors(['error' => 'Failed to delete carrier: ' . $e->getMessage()]);
+
+            return back()->withErrors(['error' => 'Failed to delete carrier: '.$e->getMessage()]);
         }
     }
 

@@ -89,7 +89,7 @@ class Payment extends Model
 
     public function getFormattedAmountAttribute(): string
     {
-        return '$' . number_format((float) $this->amount, 2);
+        return '$'.number_format((float) $this->amount, 2);
     }
 
     // ─── Scopes ────────────────────────────────────────────────────────────

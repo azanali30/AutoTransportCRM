@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
-use App\Models\Booking;
-use App\Models\Customer;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,18 +52,18 @@ class PaymentController extends Controller
         ]);
     }
 
-public function show(Payment $payment): Response
-{
-    $payment->load([
-        'order' => function ($q) {
-            $q->with(['customer']);
-        },
-        'customer',
-        'receivedBy'
-    ]);
+    public function show(Payment $payment): Response
+    {
+        $payment->load([
+            'order' => function ($q) {
+                $q->with(['customer']);
+            },
+            'customer',
+            'receivedBy',
+        ]);
 
-    return Inertia::render('admin/payments/show', [
-        'payment' => $payment,
-    ]);
-}
+        return Inertia::render('admin/payments/show', [
+            'payment' => $payment,
+        ]);
+    }
 }

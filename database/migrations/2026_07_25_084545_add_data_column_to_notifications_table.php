@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('notifications', function (Blueprint $table) {
             // ✅ Add data column for JSON metadata
-            if (!Schema::hasColumn('notifications', 'data')) {
+            if (! Schema::hasColumn('notifications', 'data')) {
                 $table->json('data')->nullable()->after('url');
             }
         });

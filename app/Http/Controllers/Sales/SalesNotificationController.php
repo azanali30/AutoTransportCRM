@@ -43,7 +43,7 @@ class SalesNotificationController extends Controller
 
         $notifications = $query->latest()->paginate($request->per_page ?? 15);
         $unreadCount = $this->notificationService->getUnreadCount($userId);
-        
+
         // Get all available types for filter
         $types = Notification::where('user_id', $userId)
             ->select('type')
@@ -85,6 +85,7 @@ class SalesNotificationController extends Controller
                         'unreadCount' => $this->notificationService->getUnreadCount(auth()->id()),
                     ]);
                 }
+
                 return redirect()->back()->with('info', 'Notification already read.');
             }
 
@@ -107,7 +108,7 @@ class SalesNotificationController extends Controller
             return redirect()->back()->with('success', 'Notification marked as read.');
 
         } catch (\Exception $e) {
-            \Log::error('Failed to mark notification as read: ' . $e->getMessage(), [
+            \Log::error('Failed to mark notification as read: '.$e->getMessage(), [
                 'notification_id' => $notification->id,
                 'user_id' => auth()->id(),
             ]);
@@ -115,7 +116,7 @@ class SalesNotificationController extends Controller
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to mark notification as read: ' . $e->getMessage(),
+                    'message' => 'Failed to mark notification as read: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -144,14 +145,14 @@ class SalesNotificationController extends Controller
             return redirect()->back()->with('success', "{$updatedCount} notification(s) marked as read.");
 
         } catch (\Exception $e) {
-            \Log::error('Failed to mark all notifications as read: ' . $e->getMessage(), [
+            \Log::error('Failed to mark all notifications as read: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to mark all notifications as read: ' . $e->getMessage(),
+                    'message' => 'Failed to mark all notifications as read: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -180,14 +181,14 @@ class SalesNotificationController extends Controller
             return redirect()->back()->with('success', "{$updatedCount} notification(s) marked as unread.");
 
         } catch (\Exception $e) {
-            \Log::error('Failed to mark all notifications as unread: ' . $e->getMessage(), [
+            \Log::error('Failed to mark all notifications as unread: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to mark all notifications as unread: ' . $e->getMessage(),
+                    'message' => 'Failed to mark all notifications as unread: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -226,7 +227,7 @@ class SalesNotificationController extends Controller
             return redirect()->back()->with('success', 'Notification deleted.');
 
         } catch (\Exception $e) {
-            \Log::error('Failed to delete notification: ' . $e->getMessage(), [
+            \Log::error('Failed to delete notification: '.$e->getMessage(), [
                 'notification_id' => $notification->id,
                 'user_id' => auth()->id(),
             ]);
@@ -234,7 +235,7 @@ class SalesNotificationController extends Controller
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to delete notification: ' . $e->getMessage(),
+                    'message' => 'Failed to delete notification: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -262,14 +263,14 @@ class SalesNotificationController extends Controller
             return redirect()->back()->with('success', "{$deletedCount} notification(s) deleted.");
 
         } catch (\Exception $e) {
-            \Log::error('Failed to delete all notifications: ' . $e->getMessage(), [
+            \Log::error('Failed to delete all notifications: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to delete all notifications: ' . $e->getMessage(),
+                    'message' => 'Failed to delete all notifications: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -301,14 +302,14 @@ class SalesNotificationController extends Controller
             return redirect()->back()->with('success', "{$deletedCount} read notification(s) deleted.");
 
         } catch (\Exception $e) {
-            \Log::error('Failed to delete read notifications: ' . $e->getMessage(), [
+            \Log::error('Failed to delete read notifications: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Failed to delete read notifications: ' . $e->getMessage(),
+                    'message' => 'Failed to delete read notifications: '.$e->getMessage(),
                 ], 500);
             }
 
@@ -327,7 +328,7 @@ class SalesNotificationController extends Controller
             $count = $this->notificationService->getUnreadCount($userId);
 
             // Format notifications for dropdown
-            $formattedNotifications = array_map(function($notification) {
+            $formattedNotifications = array_map(function ($notification) {
                 return [
                     'id' => $notification['id'],
                     'title' => $notification['title'],
@@ -350,13 +351,13 @@ class SalesNotificationController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Failed to get unread notifications: ' . $e->getMessage(), [
+            \Log::error('Failed to get unread notifications: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to get unread notifications: ' . $e->getMessage(),
+                'message' => 'Failed to get unread notifications: '.$e->getMessage(),
                 'notifications' => [],
                 'count' => 0,
             ], 500);
@@ -378,13 +379,13 @@ class SalesNotificationController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Failed to get notification stats: ' . $e->getMessage(), [
+            \Log::error('Failed to get notification stats: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to get notification stats: ' . $e->getMessage(),
+                'message' => 'Failed to get notification stats: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -416,7 +417,7 @@ class SalesNotificationController extends Controller
             if ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'LIKE', "%{$search}%")
-                      ->orWhere('message', 'LIKE', "%{$search}%");
+                        ->orWhere('message', 'LIKE', "%{$search}%");
                 });
             }
 
@@ -430,13 +431,13 @@ class SalesNotificationController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Failed to get paginated notifications: ' . $e->getMessage(), [
+            \Log::error('Failed to get paginated notifications: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to get notifications: ' . $e->getMessage(),
+                'message' => 'Failed to get notifications: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -455,7 +456,7 @@ class SalesNotificationController extends Controller
                 ->toArray();
 
             // Format types with labels
-            $formattedTypes = array_map(function($type) {
+            $formattedTypes = array_map(function ($type) {
                 return [
                     'value' => $type,
                     'label' => ucfirst(str_replace('_', ' ', $type)),
@@ -468,13 +469,13 @@ class SalesNotificationController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Failed to get notification types: ' . $e->getMessage(), [
+            \Log::error('Failed to get notification types: '.$e->getMessage(), [
                 'user_id' => auth()->id(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to get notification types: ' . $e->getMessage(),
+                'message' => 'Failed to get notification types: '.$e->getMessage(),
             ], 500);
         }
     }

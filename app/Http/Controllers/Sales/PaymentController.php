@@ -27,7 +27,7 @@ class PaymentController extends Controller
         $user = auth()->user();
 
         $payments = Payment::with(['order', 'customer', 'receivedBy'])
-            ->when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+            ->when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
                 return $query->whereHas('order', function ($q) use ($user) {
                     $q->where('booked_by', $user->id);
                 });
@@ -59,13 +59,13 @@ class PaymentController extends Controller
             ->withQueryString();
 
         $orders = Booking::with('customer')
-            ->when(!$user->isAdmin(), function ($query) use ($user) {
+            ->when(! $user->isAdmin(), function ($query) use ($user) {
                 return $query->where('booked_by', $user->id);
             })
             ->orderBy('reference', 'desc')
             ->get();
 
-        $customers = Customer::when(!$user->isAdmin(), function ($query) use ($user) {
+        $customers = Customer::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->where('created_by', $user->id);
         })
             ->orderBy('name')
@@ -74,7 +74,7 @@ class PaymentController extends Controller
         return Inertia::render('sales/payments', [
             'payments' => $payments,
             'filters' => $request->only(['search', 'per_page', 'payment_method', 'payment_type', 'status', 'payment_date']),
-            'totalCount' => Payment::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+            'totalCount' => Payment::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
                 return $query->whereHas('order', function ($q) use ($user) {
                     $q->where('booked_by', $user->id);
                 });
@@ -88,7 +88,7 @@ class PaymentController extends Controller
     public function show(Payment $payment): Response
     {
         $user = auth()->user();
-        if (!$user->isAdmin() && !$user->isDispatcher()) {
+        if (! $user->isAdmin() && ! $user->isDispatcher()) {
             $booking = Booking::find($payment->order_id);
             if ($booking && $booking->booked_by !== $user->id) {
                 abort(403, 'You can only view your own payments.');
@@ -104,18 +104,18 @@ class PaymentController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->isAdmin() && !$user->isSalesAgent() && !$user->isUshipAgent()) {
+        if (! $user->isAdmin() && ! $user->isSalesAgent() && ! $user->isUshipAgent()) {
             abort(403, 'Unauthorized.');
         }
 
         $orders = Booking::with('customer')
-            ->when(!$user->isAdmin(), function ($query) use ($user) {
+            ->when(! $user->isAdmin(), function ($query) use ($user) {
                 return $query->where('booked_by', $user->id);
             })
             ->orderBy('reference', 'desc')
             ->get();
 
-        $customers = Customer::when(!$user->isAdmin(), function ($query) use ($user) {
+        $customers = Customer::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->where('created_by', $user->id);
         })
             ->orderBy('name')
@@ -131,7 +131,7 @@ class PaymentController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->isAdmin() && !$user->isSalesAgent() && !$user->isUshipAgent()) {
+        if (! $user->isAdmin() && ! $user->isSalesAgent() && ! $user->isUshipAgent()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized.',
@@ -152,7 +152,7 @@ class PaymentController extends Controller
             ]);
 
             $booking = Booking::findOrFail($validated['order_id']);
-            if (!$user->isAdmin() && $booking->booked_by !== $user->id) {
+            if (! $user->isAdmin() && $booking->booked_by !== $user->id) {
                 return response()->json([
                     'success' => false,
                     'message' => 'You can only create payments for your own orders.',
@@ -160,7 +160,7 @@ class PaymentController extends Controller
             }
 
             $customer = Customer::findOrFail($validated['customer_id']);
-            if (!$user->isAdmin() && $customer->created_by !== $user->id) {
+            if (! $user->isAdmin() && $customer->created_by !== $user->id) {
                 return response()->json([
                     'success' => false,
                     'message' => 'You can only create payments for your own customers.',
@@ -170,7 +170,7 @@ class PaymentController extends Controller
             // Generate payment reference
             $year = date('Y');
             $count = Payment::whereYear('created_at', $year)->count() + 1;
-            $reference = 'PAY-' . $year . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            $reference = 'PAY-'.$year.'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
 
             $validated['payment_ref'] = $reference;
             $validated['received_by'] = auth()->id();
@@ -191,18 +191,18 @@ class PaymentController extends Controller
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
-            \Log::error('Payment creation error: ' . $e->getMessage());
+            \Log::error('Payment creation error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create payment: ' . $e->getMessage(),
+                'message' => 'Failed to create payment: '.$e->getMessage(),
             ], 500);
         }
     }
 
     public function edit(Payment $payment): Response
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -215,7 +215,7 @@ class PaymentController extends Controller
 
     public function update(Request $request, Payment $payment)
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -252,14 +252,14 @@ class PaymentController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update payment: ' . $e->getMessage(),
+                'message' => 'Failed to update payment: '.$e->getMessage(),
             ], 500);
         }
     }
 
     public function destroy(Payment $payment)
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -274,7 +274,7 @@ class PaymentController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete payment: ' . $e->getMessage(),
+                'message' => 'Failed to delete payment: '.$e->getMessage(),
             ], 500);
         }
     }

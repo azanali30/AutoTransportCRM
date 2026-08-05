@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('payments', function (Blueprint $table) {
             // ✅ Add invoice_id column
-            if (!Schema::hasColumn('payments', 'invoice_id')) {
+            if (! Schema::hasColumn('payments', 'invoice_id')) {
                 $table->foreignId('invoice_id')
                     ->nullable()
                     ->after('id')

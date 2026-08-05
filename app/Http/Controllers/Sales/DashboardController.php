@@ -24,30 +24,30 @@ class DashboardController extends Controller
         $currentYear = Carbon::now()->year;
 
         // ─── Sales = Total Booking Amount ────────────────────────────
-        $totalSales = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $totalSales = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })->sum('sales_amount') ?? 0;
 
         // ✅ FIXED: Month Sales (for the dashboard card)
-        $monthSales = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $monthSales = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })
             ->whereMonth('created_at', $currentMonth)
             ->whereYear('created_at', $currentYear)
             ->sum('sales_amount') ?? 0;
 
-        $todaySales = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $todaySales = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })
             ->whereDate('created_at', $today)
             ->sum('sales_amount') ?? 0;
 
         // ─── Revenue = Profit (Dispatcher Amount) ──────────────────────
-        $totalRevenue = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $totalRevenue = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })->sum('dispatcher_amount') ?? 0;
 
-        $monthRevenue = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $monthRevenue = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })
             ->whereMonth('created_at', $currentMonth)
@@ -55,44 +55,44 @@ class DashboardController extends Controller
             ->sum('dispatcher_amount') ?? 0;
 
         // ─── Bookings (Filtered by Agent) ────────────────────────────────
-        $totalBookings = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $totalBookings = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })->count();
 
         // ✅ FIXED: Month Bookings (for the dashboard card)
-        $monthBookings = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $monthBookings = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })
             ->whereMonth('created_at', $currentMonth)
             ->whereYear('created_at', $currentYear)
             ->count();
 
-        $todayBookings = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $todayBookings = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })
             ->whereDate('created_at', $today)
             ->count();
 
         // ─── Customers (Filtered by Agent) ──────────────────────────────
-        $totalCustomers = Customer::when(!$user->isAdmin(), function ($query) use ($user) {
+        $totalCustomers = Customer::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->where('created_by', $user->id);
         })->count();
 
-        $newCustomersThisWeek = Customer::when(!$user->isAdmin(), function ($query) use ($user) {
+        $newCustomersThisWeek = Customer::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->where('created_by', $user->id);
         })
             ->where('created_at', '>=', $weekAgo)
             ->count();
 
         // ─── Invoices & Payments (Filtered by Agent) ─────────────────────
-        $totalInvoices = Invoice::when(!$user->isAdmin(), function ($query) use ($user) {
+        $totalInvoices = Invoice::when(! $user->isAdmin(), function ($query) use ($user) {
             return $query->whereHas('booking', function ($q) use ($user) {
                 $q->where('booked_by', $user->id);
             });
         })->count();
 
         $totalPayments = Payment::whereHas('order', function ($query) use ($user) {
-            if (!$user->isAdmin() && !$user->isDispatcher()) {
+            if (! $user->isAdmin() && ! $user->isDispatcher()) {
                 $query->where('booked_by', $user->id);
             }
         })
@@ -100,7 +100,7 @@ class DashboardController extends Controller
             ->sum('amount') ?? 0;
 
         $pendingPayments = Payment::whereHas('order', function ($query) use ($user) {
-            if (!$user->isAdmin() && !$user->isDispatcher()) {
+            if (! $user->isAdmin() && ! $user->isDispatcher()) {
                 $query->where('booked_by', $user->id);
             }
         })
@@ -109,48 +109,48 @@ class DashboardController extends Controller
 
         // ─── UShip Leads (Filtered by Agent) ─────────────────────────────
         // ✅ These stay as is - they're for the UShip leads cards
-        $ushipLeads = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeads = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })->count();
 
-        $ushipLeadsToday = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeadsToday = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })
             ->whereDate('created_at', $today)
             ->count();
 
-        $ushipLeadsNew = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeadsNew = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })
             ->where('status', 'New')
             ->count();
 
-        $ushipLeadsAssigned = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeadsAssigned = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })
             ->where('status', 'Assigned')
             ->count();
 
-        $ushipLeadsInProgress = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeadsInProgress = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })
             ->where('status', 'In Progress')
             ->count();
 
-        $ushipLeadsCompleted = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeadsCompleted = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })
             ->where('status', 'Completed')
             ->count();
 
-        $ushipLeadsCancelled = UshipLead::when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+        $ushipLeadsCancelled = UshipLead::when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
             return $query->where('sales_agent_id', $user->id);
         })
             ->where('status', 'Cancelled')
             ->count();
 
         // ─── Orders (Filtered by Agent) ──────────────────────────────────
-        $totalOrders = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user) {
+        $totalOrders = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user) {
             return $query->where('booked_by', $user->id);
         })
             ->where('request_status', 'Confirmed')
@@ -162,13 +162,13 @@ class DashboardController extends Controller
             $date = Carbon::now()->subDays($i);
 
             // ✅ Chart sales = sales_amount from bookings
-            $sales = Booking::when(!$user->isAdmin() && !$user->isDispatcher(), function ($query) use ($user, $date) {
+            $sales = Booking::when(! $user->isAdmin() && ! $user->isDispatcher(), function ($query) use ($user, $date) {
                 return $query->where('booked_by', $user->id)
                     ->whereDate('created_at', $date);
             })
                 ->sum('sales_amount') ?? 0;
 
-            $customers = Customer::when(!$user->isAdmin(), function ($query) use ($user, $date) {
+            $customers = Customer::when(! $user->isAdmin(), function ($query) use ($user, $date) {
                 return $query->where('created_by', $user->id)
                     ->whereDate('created_at', $date);
             })->count();
@@ -183,21 +183,21 @@ class DashboardController extends Controller
         // ─── Payment Stats (Filtered by Agent) ───────────────────────────
         $paymentStats = [
             'paid' => Payment::whereHas('order', function ($query) use ($user) {
-                if (!$user->isAdmin() && !$user->isDispatcher()) {
+                if (! $user->isAdmin() && ! $user->isDispatcher()) {
                     $query->where('booked_by', $user->id);
                 }
             })
                 ->where('status', 'Completed')
                 ->sum('amount') ?? 0,
             'pending' => Payment::whereHas('order', function ($query) use ($user) {
-                if (!$user->isAdmin() && !$user->isDispatcher()) {
+                if (! $user->isAdmin() && ! $user->isDispatcher()) {
                     $query->where('booked_by', $user->id);
                 }
             })
                 ->where('status', 'Pending')
                 ->sum('amount') ?? 0,
             'total' => Payment::whereHas('order', function ($query) use ($user) {
-                if (!$user->isAdmin() && !$user->isDispatcher()) {
+                if (! $user->isAdmin() && ! $user->isDispatcher()) {
                     $query->where('booked_by', $user->id);
                 }
             })
@@ -206,7 +206,7 @@ class DashboardController extends Controller
 
         // ─── Recent UShip Leads (Filtered by Agent) ──────────────────────
         $recentLeads = UshipLead::with(['ushipAgent', 'salesAgent'])
-            ->when(!$user->isAdmin() && !$user->isUshipAgent(), function ($query) use ($user) {
+            ->when(! $user->isAdmin() && ! $user->isUshipAgent(), function ($query) use ($user) {
                 return $query->where('sales_agent_id', $user->id);
             })
             ->latest()
@@ -231,25 +231,25 @@ class DashboardController extends Controller
             'totalSales' => (float) $totalSales,
             'monthSales' => (float) $monthSales,      // ✅ FIXED: Added this
             'todaySales' => (float) $todaySales,
-            
+
             // ✅ Revenue from BOOKINGS (Orders)
             'totalRevenue' => (float) $totalRevenue,
             'monthRevenue' => (float) $monthRevenue,
-            
+
             // ✅ Bookings from BOOKINGS (Orders)
             'totalBookings' => (int) $totalBookings,
             'monthBookings' => (int) $monthBookings,   // ✅ FIXED: Added this
             'todayBookings' => (int) $todayBookings,
-            
+
             // Customers
             'totalCustomers' => (int) $totalCustomers,
             'newCustomersThisWeek' => (int) $newCustomersThisWeek,
-            
+
             // Invoices & Payments
             'totalInvoices' => (int) $totalInvoices,
             'totalPayments' => (float) $totalPayments,
             'pendingPayments' => (float) $pendingPayments,
-            
+
             // ✅ UShip Leads (separate - for the bottom cards)
             'ushipLeads' => (int) $ushipLeads,
             'ushipLeadsToday' => (int) $ushipLeadsToday,
@@ -258,7 +258,7 @@ class DashboardController extends Controller
             'ushipLeadsInProgress' => (int) $ushipLeadsInProgress,
             'ushipLeadsCompleted' => (int) $ushipLeadsCompleted,
             'ushipLeadsCancelled' => (int) $ushipLeadsCancelled,
-            
+
             'activeCarriers' => 24,
             'totalOrders' => (int) $totalOrders,
             'recentLeads' => $recentLeads,

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\NewNotification;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
@@ -31,23 +32,23 @@ class NotificationService
             // ✅ Broadcast only if event exists
             if (class_exists('App\Events\NewNotification')) {
                 try {
-                    broadcast(new \App\Events\NewNotification($userId, $notification))->toOthers();
+                    broadcast(new NewNotification($userId, $notification))->toOthers();
                 } catch (\Exception $e) {
-                    Log::warning('Broadcast failed: ' . $e->getMessage(), [
+                    Log::warning('Broadcast failed: '.$e->getMessage(), [
                         'user_id' => $userId,
                         'notification_id' => $notification->id,
                     ]);
                 }
             }
 
-            Log::info('Notification sent to user: ' . $userId, [
+            Log::info('Notification sent to user: '.$userId, [
                 'title' => $title,
                 'type' => $data['type'] ?? 'general',
                 'notification_id' => $notification->id,
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Failed to send notification to user: ' . $userId, [
+            Log::error('Failed to send notification to user: '.$userId, [
                 'error' => $e->getMessage(),
                 'title' => $title,
                 'data' => $data,
@@ -75,7 +76,8 @@ class NotificationService
             $users = User::whereIn('role', $roles)->get();
 
             if ($users->isEmpty()) {
-                Log::warning('No users found for roles: ' . implode(', ', $roles));
+                Log::warning('No users found for roles: '.implode(', ', $roles));
+
                 return;
             }
 
@@ -90,7 +92,7 @@ class NotificationService
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Failed to send notification to roles: ' . implode(', ', $roles), [
+            Log::error('Failed to send notification to roles: '.implode(', ', $roles), [
                 'error' => $e->getMessage(),
                 'title' => $title,
                 'trace' => $e->getTraceAsString(),
@@ -108,6 +110,7 @@ class NotificationService
 
             if ($users->isEmpty()) {
                 Log::warning('No users found to send notification');
+
                 return;
             }
 
@@ -122,7 +125,7 @@ class NotificationService
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Failed to send notification to all except: ' . $e->getMessage(), [
+            Log::error('Failed to send notification to all except: '.$e->getMessage(), [
                 'exclude_user_ids' => $excludeUserIds,
                 'title' => $title,
                 'trace' => $e->getTraceAsString(),
@@ -175,9 +178,10 @@ class NotificationService
                 ->get()
                 ->toArray();
         } catch (\Exception $e) {
-            Log::error('Failed to get unread notifications: ' . $e->getMessage(), [
+            Log::error('Failed to get unread notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return [];
         }
     }
@@ -194,9 +198,10 @@ class NotificationService
                 ->get()
                 ->toArray();
         } catch (\Exception $e) {
-            Log::error('Failed to get user notifications: ' . $e->getMessage(), [
+            Log::error('Failed to get user notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return [];
         }
     }
@@ -211,9 +216,10 @@ class NotificationService
                 ->unread()
                 ->count();
         } catch (\Exception $e) {
-            Log::error('Failed to get unread count: ' . $e->getMessage(), [
+            Log::error('Failed to get unread count: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return 0;
         }
     }
@@ -231,10 +237,11 @@ class NotificationService
                 ->get()
                 ->toArray();
         } catch (\Exception $e) {
-            Log::error('Failed to get notifications by type: ' . $e->getMessage(), [
+            Log::error('Failed to get notifications by type: '.$e->getMessage(), [
                 'user_id' => $userId,
                 'type' => $type,
             ]);
+
             return [];
         }
     }
@@ -249,22 +256,25 @@ class NotificationService
                 ->where('id', $notificationId)
                 ->first();
 
-            if (!$notification) {
+            if (! $notification) {
                 Log::warning('Notification not found for mark as read', [
                     'notification_id' => $notificationId,
                     'user_id' => $userId,
                 ]);
+
                 return false;
             }
 
             $notification->markAsRead();
+
             return true;
 
         } catch (\Exception $e) {
-            Log::error('Failed to mark notification as read: ' . $e->getMessage(), [
+            Log::error('Failed to mark notification as read: '.$e->getMessage(), [
                 'notification_id' => $notificationId,
                 'user_id' => $userId,
             ]);
+
             return false;
         }
     }
@@ -282,9 +292,10 @@ class NotificationService
                     'read_at' => now(),
                 ]);
         } catch (\Exception $e) {
-            Log::error('Failed to mark all as read: ' . $e->getMessage(), [
+            Log::error('Failed to mark all as read: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return 0;
         }
     }
@@ -302,9 +313,10 @@ class NotificationService
                     'read_at' => null,
                 ]);
         } catch (\Exception $e) {
-            Log::error('Failed to mark all as unread: ' . $e->getMessage(), [
+            Log::error('Failed to mark all as unread: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return 0;
         }
     }
@@ -319,21 +331,23 @@ class NotificationService
                 ->where('id', $notificationId)
                 ->first();
 
-            if (!$notification) {
+            if (! $notification) {
                 Log::warning('Notification not found for delete', [
                     'notification_id' => $notificationId,
                     'user_id' => $userId,
                 ]);
+
                 return false;
             }
 
             return (bool) $notification->delete();
 
         } catch (\Exception $e) {
-            Log::error('Failed to delete notification: ' . $e->getMessage(), [
+            Log::error('Failed to delete notification: '.$e->getMessage(), [
                 'notification_id' => $notificationId,
                 'user_id' => $userId,
             ]);
+
             return false;
         }
     }
@@ -346,9 +360,10 @@ class NotificationService
         try {
             return Notification::forUser($userId)->delete();
         } catch (\Exception $e) {
-            Log::error('Failed to delete all notifications: ' . $e->getMessage(), [
+            Log::error('Failed to delete all notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return 0;
         }
     }
@@ -363,9 +378,10 @@ class NotificationService
                 ->read()
                 ->delete();
         } catch (\Exception $e) {
-            Log::error('Failed to delete read notifications: ' . $e->getMessage(), [
+            Log::error('Failed to delete read notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return 0;
         }
     }
@@ -380,10 +396,11 @@ class NotificationService
                 ->olderThan(now()->subDays($days))
                 ->delete();
         } catch (\Exception $e) {
-            Log::error('Failed to delete older notifications: ' . $e->getMessage(), [
+            Log::error('Failed to delete older notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
                 'days' => $days,
             ]);
+
             return 0;
         }
     }
@@ -409,9 +426,10 @@ class NotificationService
                 'created_at' => $notification->created_at,
             ];
         } catch (\Exception $e) {
-            Log::error('Failed to format notification: ' . $e->getMessage(), [
+            Log::error('Failed to format notification: '.$e->getMessage(), [
                 'notification_id' => $notification->id,
             ]);
+
             return [];
         }
     }
@@ -454,9 +472,10 @@ class NotificationService
                     ->toArray(),
             ];
         } catch (\Exception $e) {
-            Log::error('Failed to get notification stats: ' . $e->getMessage(), [
+            Log::error('Failed to get notification stats: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return [
                 'total' => 0,
                 'unread' => 0,
@@ -473,10 +492,10 @@ class NotificationService
     {
         try {
             if (class_exists('App\Events\NewNotification')) {
-                broadcast(new \App\Events\NewNotification($userId, $data))->toOthers();
+                broadcast(new NewNotification($userId, $data))->toOthers();
             }
         } catch (\Exception $e) {
-            Log::warning('Failed to send real-time notification: ' . $e->getMessage(), [
+            Log::warning('Failed to send real-time notification: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
         }
@@ -500,9 +519,10 @@ class NotificationService
                 ->latest()
                 ->paginate($perPage);
         } catch (\Exception $e) {
-            Log::error('Failed to get paginated notifications: ' . $e->getMessage(), [
+            Log::error('Failed to get paginated notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return null;
         }
     }
@@ -516,17 +536,18 @@ class NotificationService
             return Notification::forUser($userId)
                 ->where(function ($q) use ($query) {
                     $q->where('title', 'LIKE', "%{$query}%")
-                      ->orWhere('message', 'LIKE', "%{$query}%");
+                        ->orWhere('message', 'LIKE', "%{$query}%");
                 })
                 ->latest()
                 ->limit($limit)
                 ->get()
                 ->toArray();
         } catch (\Exception $e) {
-            Log::error('Failed to search notifications: ' . $e->getMessage(), [
+            Log::error('Failed to search notifications: '.$e->getMessage(), [
                 'user_id' => $userId,
                 'query' => $query,
             ]);
+
             return [];
         }
     }
@@ -545,10 +566,11 @@ class NotificationService
                     'read_at' => now(),
                 ]);
         } catch (\Exception $e) {
-            Log::error('Failed to mark as read by type: ' . $e->getMessage(), [
+            Log::error('Failed to mark as read by type: '.$e->getMessage(), [
                 'user_id' => $userId,
                 'type' => $type,
             ]);
+
             return 0;
         }
     }
@@ -568,9 +590,10 @@ class NotificationService
                 ->pluck('count', 'type')
                 ->toArray();
         } catch (\Exception $e) {
-            Log::error('Failed to get unread grouped by type: ' . $e->getMessage(), [
+            Log::error('Failed to get unread grouped by type: '.$e->getMessage(), [
                 'user_id' => $userId,
             ]);
+
             return [];
         }
     }
@@ -590,7 +613,8 @@ class NotificationService
                 ->pluck('count', 'user_id')
                 ->toArray();
         } catch (\Exception $e) {
-            Log::error('Failed to get unread counts: ' . $e->getMessage());
+            Log::error('Failed to get unread counts: '.$e->getMessage());
+
             return [];
         }
     }
@@ -602,13 +626,15 @@ class NotificationService
     {
         try {
             $date = now()->subDays($days);
+
             return Notification::where('created_at', '<', $date)
                 ->where('is_read', true)
                 ->delete();
         } catch (\Exception $e) {
-            Log::error('Failed to clean up old notifications: ' . $e->getMessage(), [
+            Log::error('Failed to clean up old notifications: '.$e->getMessage(), [
                 'days' => $days,
             ]);
+
             return 0;
         }
     }

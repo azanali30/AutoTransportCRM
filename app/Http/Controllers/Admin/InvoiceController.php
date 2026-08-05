@@ -4,9 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
-use App\Models\Booking;
-use App\Models\Customer;
-use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,26 +19,26 @@ class InvoiceController extends Controller
         $invoices = Invoice::with([
             'booking',
             'customer',
-            'createdBy'
+            'createdBy',
         ])
-        ->when($request->search, function ($query, $search) {
-            $query->where('invoice_no', 'like', "%{$search}%")
-                ->orWhereHas('booking', function ($q) use ($search) {
-                    $q->where('reference', 'like', "%{$search}%");
-                })
-                ->orWhereHas('customer', function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%");
-                });
-        })
-        ->when($request->status, function ($query, $status) {
-            $query->where('status', $status);
-        })
-        ->when($request->payment_method, function ($query, $method) {
-            $query->where('payment_method', $method);
-        })
-        ->latest()
-        ->paginate($request->per_page ?? 10)
-        ->withQueryString();
+            ->when($request->search, function ($query, $search) {
+                $query->where('invoice_no', 'like', "%{$search}%")
+                    ->orWhereHas('booking', function ($q) use ($search) {
+                        $q->where('reference', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('customer', function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%");
+                    });
+            })
+            ->when($request->status, function ($query, $status) {
+                $query->where('status', $status);
+            })
+            ->when($request->payment_method, function ($query, $method) {
+                $query->where('payment_method', $method);
+            })
+            ->latest()
+            ->paginate($request->per_page ?? 10)
+            ->withQueryString();
 
         // Stats
         $stats = [
@@ -65,26 +62,26 @@ class InvoiceController extends Controller
      * Display the specified invoice.
      */
     public function show(Invoice $invoice): Response
-{
-    $invoice->load([
-        'booking' => function ($q) {
-            $q->with([
-                'customer',
-                'vehicles',
-                'pickupAddress',
-                'deliveryAddress',
-                'bookedBy:id,name',
-                'approvedBy:id,name',
-            ]);
-        },
-        'customer',
-        'createdBy:id,name',
-    ]);
+    {
+        $invoice->load([
+            'booking' => function ($q) {
+                $q->with([
+                    'customer',
+                    'vehicles',
+                    'pickupAddress',
+                    'deliveryAddress',
+                    'bookedBy:id,name',
+                    'approvedBy:id,name',
+                ]);
+            },
+            'customer',
+            'createdBy:id,name',
+        ]);
 
-    return Inertia::render('admin/invoices/show', [
-        'invoice' => $invoice,
-    ]);
-}
+        return Inertia::render('admin/invoices/show', [
+            'invoice' => $invoice,
+        ]);
+    }
 
     /**
      * Download Invoice as PDF.
@@ -104,6 +101,7 @@ class InvoiceController extends Controller
         ]);
 
         $pdf = Pdf::loadView('pdf.invoice', ['invoice' => $invoice]);
+
         return $pdf->download("Invoice-{$invoice->invoice_no}.pdf");
     }
 
@@ -115,10 +113,10 @@ class InvoiceController extends Controller
         try {
             $invoice->load(['customer']);
 
-            if (!$invoice->customer || !$invoice->customer->email) {
+            if (! $invoice->customer || ! $invoice->customer->email) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Customer email is required.'
+                    'message' => 'Customer email is required.',
                 ], 422);
             }
 
@@ -133,13 +131,13 @@ class InvoiceController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Invoice sent successfully.'
+                'message' => 'Invoice sent successfully.',
             ]);
 
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to send invoice: ' . $e->getMessage()
+                'message' => 'Failed to send invoice: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -164,7 +162,7 @@ class InvoiceController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update status: ' . $e->getMessage(),
+                'message' => 'Failed to update status: '.$e->getMessage(),
             ], 500);
         }
     }

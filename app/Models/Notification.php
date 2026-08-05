@@ -221,7 +221,7 @@ class Notification extends Model
             'alert' => 'Alert',
             'system' => 'System',
         ];
-        
+
         return $labels[$this->type] ?? ucfirst($this->type);
     }
 
@@ -239,7 +239,8 @@ class Notification extends Model
     public function getAmountAttribute(): ?string
     {
         $amount = $this->getDataValue('amount');
-        return $amount ? '$' . number_format($amount, 2) : null;
+
+        return $amount ? '$'.number_format($amount, 2) : null;
     }
 
     /**
@@ -263,15 +264,15 @@ class Notification extends Model
      */
     public function getFullUrlAttribute(): ?string
     {
-        if (!$this->url) {
+        if (! $this->url) {
             return null;
         }
-        
+
         // If URL is already absolute
         if (str_starts_with($this->url, 'http')) {
             return $this->url;
         }
-        
+
         // If URL is relative, prepend app URL
         return url($this->url);
     }
@@ -319,7 +320,7 @@ class Notification extends Model
     public static function deleteOlderThan(int $userId, int $days = 30): int
     {
         $date = now()->subDays($days);
-        
+
         return self::forUser($userId)
             ->olderThan($date)
             ->delete();
@@ -330,7 +331,7 @@ class Notification extends Model
      */
     public function getReference(): ?Model
     {
-        if (!$this->reference_type || !$this->reference_id) {
+        if (! $this->reference_type || ! $this->reference_id) {
             return null;
         }
 
@@ -362,7 +363,7 @@ class Notification extends Model
      */
     public function isUnread(): bool
     {
-        return !$this->is_read;
+        return ! $this->is_read;
     }
 
     /**
@@ -437,7 +438,7 @@ class Notification extends Model
         ?int $createdBy = null
     ): void {
         $users = User::whereIn('role', $roles)->get();
-        
+
         foreach ($users as $user) {
             self::createForUser(
                 $user->id,
