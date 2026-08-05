@@ -169,13 +169,12 @@ class PaymentController extends Controller
 
         $this->sendPaymentNotifications($payment, $booking, $customer);
 
-        return redirect()->route('sales.payments.index')
+        return redirect()->route('sales.payments')
             ->with('success', "Payment {$reference} recorded successfully.");
 
     } catch (\Exception $e) {
         \Log::error('Payment creation error: '.$e->getMessage());
 
-        // ✅ Inertia-safe error response — redirect ke saath error dikhayega
         return redirect()->back()
             ->withErrors(['general' => 'Failed to create payment: '.$e->getMessage()])
             ->withInput();
